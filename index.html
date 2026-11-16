@@ -93,6 +93,32 @@
     .active-window-cell {
       animation: pulseRing 1.8s infinite;
     }
+    /* Accessibility: visible keyboard focus everywhere */
+    :focus-visible {
+      outline: 2px solid #38bdf8;
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+    /* Accessibility: honor the OS "reduce motion" setting */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+    /* Calm surface used by the Live Demo screen (less neon than the course modules) */
+    .calm-card {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 16px;
+    }
+    .stage-chip[aria-selected="true"] {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #e0f2fe;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-[#0b1120] text-slate-200">
@@ -112,15 +138,24 @@
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">CNN FOUNDATIONS LAB</h1>
-            <span class="text-[10px] font-mono-tech font-semibold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">2D + 3D ACADEMY</span>
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">CNN Foundations Lab</h1>
           </div>
-          <p class="text-[11px] text-slate-400 hidden sm:block">Interactive Intuition & Mathematics of Convolutional Neural Networks</p>
+          <p class="text-[11px] text-slate-400 hidden sm:block">See how a convolutional network turns an image into a prediction</p>
         </div>
       </div>
 
-      <!-- 5 Structured Module Tabs -->
-      <nav id="module-tabs" class="flex flex-wrap items-center gap-1.5" role="tablist">
+      <!-- Primary navigation: the lab itself, then the course -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="home-tab" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-cyan-500/20 text-cyan-100 border border-cyan-400/50">
+          Live Demo
+        </button>
+        <button id="btn-toggle-modules" aria-expanded="false" aria-controls="module-tabs" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-900/80 text-slate-300 hover:text-white border border-slate-700/80">
+          Course modules <span class="text-slate-500">(9)</span> <span id="modules-caret" aria-hidden="true">▾</span>
+        </button>
+      </div>
+
+      <!-- Course module tabs (collapsed on the Live Demo screen) -->
+      <nav id="module-tabs" class="hidden w-full order-last flex-wrap items-center gap-1.5 pt-2 border-t border-slate-800/80" role="tablist">
         <button data-mod="1" class="mod-tab px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-cyan-500/20 text-cyan-200 border border-cyan-400/50 shadow-sm">
           1. Kernel Convolution
         </button>
@@ -150,8 +185,8 @@
         </button>
       </nav>
 
-      <!-- Student Lab Challenges Toggle Button -->
-      <button id="btn-toggle-challenges" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500/20 to-emerald-500/20 hover:from-amber-500/30 hover:to-emerald-500/30 text-amber-200 border border-amber-400/45 flex items-center gap-2 transition cursor-pointer shadow-md">
+      <!-- Student Lab Challenges Toggle Button (hidden on the Live Demo screen) -->
+      <button id="btn-toggle-challenges" class="hidden px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500/20 to-emerald-500/20 hover:from-amber-500/30 hover:to-emerald-500/30 text-amber-200 border border-amber-400/45 items-center gap-2 transition cursor-pointer shadow-md">
         <span>🎓 Lab Challenges</span>
         <span id="challenge-progress-badge" class="font-mono-tech text-[11px] px-1.5 py-0.5 rounded-md bg-slate-950/80 text-emerald-300 border border-emerald-500/30">0/10</span>
       </button>
@@ -185,7 +220,178 @@
     <!-- ===================================================================== -->
     <!-- MODULE 1: SLIDING WINDOW & KERNEL CONVOLUTION (DOT PRODUCT MECHANICS) -->
     <!-- ===================================================================== -->
-    <div id="view-mod-1" class="module-view grid grid-cols-1 xl:grid-cols-12 gap-4">
+    <!-- ===================================================================== -->
+    <!-- HOME: LIVE FORWARD-PASS DEMO — image in, real prediction out          -->
+    <!-- ===================================================================== -->
+    <div id="view-mod-0" class="module-view flex flex-col gap-6 pb-4">
+
+      <!-- Title -->
+      <div class="max-w-3xl">
+        <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Watch a CNN recognize an image</h2>
+        <p class="text-sm text-slate-300 mt-2 leading-relaxed">
+          Draw a shape, pick a sample, or upload a picture. It travels through a real convolutional network — trained right here in your browser — and you can open up every stage along the way.
+        </p>
+        <div id="m0-model-status" class="mt-3 inline-flex items-center gap-2 text-xs text-slate-400 bg-slate-900/60 border border-slate-700/70 rounded-lg px-3 py-1.5">
+          <span class="w-2 h-2 rounded-full bg-slate-500 inline-block" id="m0-status-dot"></span>
+          <span id="m0-status-text">Preparing the network…</span>
+        </div>
+      </div>
+
+      <!-- MAIN EXPERIMENT -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- INPUT -->
+        <section class="lg:col-span-3 calm-card p-5 flex flex-col gap-4" aria-labelledby="m0-input-heading">
+          <div>
+            <h3 id="m0-input-heading" class="text-sm font-semibold text-white">1. The input image</h3>
+            <p class="text-xs text-slate-400 mt-1">Draw with your mouse, or use the keyboard: arrow keys move, Space paints.</p>
+          </div>
+
+          <div class="flex flex-col items-center gap-2">
+            <canvas id="m0-input-canvas" width="240" height="240" tabindex="0" role="img"
+              aria-label="Editable 8 by 8 grayscale input image. Use arrow keys to move the cursor and Space to paint."
+              class="rounded-xl border border-slate-600 bg-slate-950 cursor-crosshair touch-none"></canvas>
+            <p class="text-xs text-slate-400 font-mono-tech" id="m0-input-shape">8 × 8 × 1 &nbsp;·&nbsp; 64 values</p>
+          </div>
+
+          <div>
+            <p class="text-xs text-slate-400 mb-1.5">Sample inputs this network was trained on</p>
+            <div class="grid grid-cols-3 gap-1.5" id="m0-samples"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="m0-btn-clear" class="py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer">Clear</button>
+            <button id="m0-btn-upload" class="py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer">Upload image…</button>
+            <input id="m0-file" type="file" accept="image/*" class="hidden" />
+          </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed">Images stay on your device — everything runs locally in this page.</p>
+        </section>
+
+        <!-- PIPELINE + STAGE INSPECTOR -->
+        <section class="lg:col-span-6 calm-card p-5 flex flex-col gap-4" aria-labelledby="m0-flow-heading">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 id="m0-flow-heading" class="text-sm font-semibold text-white">2. The journey through the network</h3>
+              <p class="text-xs text-slate-400 mt-1">Select any stage to see what goes in and what comes out.</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="m0-btn-prev" aria-label="Previous stage" class="w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer">◀</button>
+              <button id="m0-btn-play" class="px-3 h-8 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-xs font-semibold text-cyan-200 border border-cyan-500/40 cursor-pointer">▶ Play</button>
+              <button id="m0-btn-next" aria-label="Next stage" class="w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer">▶</button>
+            </div>
+          </div>
+
+          <!-- Stage strip -->
+          <div id="m0-stages" role="tablist" aria-label="Network stages" class="flex flex-wrap items-center gap-1"></div>
+
+          <div class="flex items-center gap-2 text-xs text-slate-400">
+            <label for="m0-speed">Speed</label>
+            <input id="m0-speed" type="range" min="1" max="5" value="2" class="w-24" aria-label="Animation speed" />
+            <button id="m0-btn-reset" class="ml-auto px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs text-slate-300 border border-slate-700 cursor-pointer">Reset</button>
+          </div>
+
+          <!-- Stage detail -->
+          <div class="border-t border-slate-800 pt-4 flex flex-col gap-3">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <h4 id="m0-stage-title" class="text-base font-semibold text-cyan-200">Input</h4>
+              <p class="text-xs font-mono-tech text-slate-400">
+                <span id="m0-shape-in">—</span> <span class="text-slate-600">→</span> <span id="m0-shape-out" class="text-emerald-300">8 × 8 × 1</span>
+              </p>
+            </div>
+            <p id="m0-stage-desc" class="text-sm text-slate-300 leading-relaxed">The grayscale image, as a grid of numbers between 0 and 1.</p>
+
+            <div id="m0-stage-visual" class="flex flex-wrap items-start gap-4 justify-center py-2"></div>
+
+            <div id="m0-channel-nav" class="hidden items-center justify-center gap-2 text-xs"></div>
+
+            <!-- Progressive disclosure -->
+            <details id="m0-details" class="bg-slate-950/60 rounded-xl border border-slate-800">
+              <summary class="cursor-pointer select-none px-3 py-2 text-xs font-semibold text-slate-300 hover:text-white">Inspect details</summary>
+              <div class="px-3 pb-3 pt-1 flex flex-col gap-2 text-xs text-slate-300">
+                <div id="m0-detail-formula" class="font-mono-tech text-[11px] bg-slate-900/80 rounded-lg p-2.5 border border-slate-800 leading-relaxed"></div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="m0-detail-stats"></div>
+                <div id="m0-detail-values" class="font-mono-tech text-[10px] bg-slate-900/80 rounded-lg p-2.5 border border-slate-800 overflow-x-auto"></div>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <!-- PREDICTION -->
+        <section class="lg:col-span-3 calm-card p-5 flex flex-col gap-4" aria-labelledby="m0-pred-heading">
+          <div>
+            <h3 id="m0-pred-heading" class="text-sm font-semibold text-white">3. The prediction</h3>
+            <p class="text-xs text-slate-400 mt-1">Softmax turns the three final scores into probabilities that add up to 1.</p>
+          </div>
+
+          <div id="m0-pred-banner" class="rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-2.5">
+            <p class="text-[11px] text-slate-400">Most likely</p>
+            <p id="m0-pred-top" class="text-lg font-semibold text-white">—</p>
+          </div>
+
+          <div id="m0-probs" class="flex flex-col gap-2.5" aria-live="polite"></div>
+
+          <div id="m0-domain-note" class="hidden text-[11px] leading-relaxed rounded-lg border px-3 py-2"></div>
+
+          <div class="mt-auto pt-3 border-t border-slate-800">
+            <p class="text-[11px] text-slate-400 leading-relaxed">
+              This network only ever learned three shapes. Probabilities describe what the model computed — not what the picture truly is.
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <!-- FILTERS -->
+      <section class="calm-card p-5 flex flex-col gap-4" aria-labelledby="m0-filters-heading">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 id="m0-filters-heading" class="text-sm font-semibold text-white">Filters in the first convolution layer</h3>
+            <p class="text-xs text-slate-400 mt-1">These four 3×3 weight grids were learned by gradient descent. Pick one to see what it responds to in your image.</p>
+          </div>
+          <a href="#" id="m0-link-sandbox" class="text-xs text-cyan-300 hover:text-cyan-200 underline">Want to edit kernel values? Open the sandbox →</a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+          <div class="md:col-span-4">
+            <div id="m0-filter-list" role="tablist" aria-label="Convolution filters" class="grid grid-cols-2 gap-2"></div>
+          </div>
+          <div class="md:col-span-8 flex flex-wrap items-start gap-5 justify-center">
+            <div class="flex flex-col items-center gap-1.5">
+              <p class="text-xs font-medium text-slate-300">Filter weights</p>
+              <div id="m0-filter-weights" class="grid grid-cols-3 gap-1"></div>
+              <p class="text-[11px] text-slate-500">blue = positive · red = negative</p>
+            </div>
+            <div class="flex flex-col items-center gap-1.5">
+              <p class="text-xs font-medium text-slate-300">Response map (after ReLU)</p>
+              <canvas id="m0-filter-response" width="150" height="150" class="rounded-lg border border-slate-600 bg-slate-950"></canvas>
+              <p class="text-[11px] text-slate-500 font-mono-tech">6 × 6</p>
+            </div>
+            <div class="flex flex-col items-center gap-1.5">
+              <p class="text-xs font-medium text-slate-300">Strongest match in your image</p>
+              <canvas id="m0-filter-patch" width="150" height="150" class="rounded-lg border border-amber-500/50 bg-slate-950"></canvas>
+              <p id="m0-filter-patch-caption" class="text-[11px] text-slate-500 font-mono-tech">—</p>
+            </div>
+          </div>
+        </div>
+        <p id="m0-filter-note" class="text-xs text-slate-400 leading-relaxed border-t border-slate-800 pt-3"></p>
+      </section>
+
+      <!-- Path onward -->
+      <section class="calm-card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-semibold text-white">Want to understand why any of this works?</h3>
+            <p class="text-xs text-slate-400 mt-1">Nine interactive modules take you from a single dot product to designing your own architectures.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button data-m0-goto="1" class="m0-goto px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 cursor-pointer">Start at convolution</button>
+            <button data-m0-goto="6" class="m0-goto px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 cursor-pointer">How it learns</button>
+            <button data-m0-goto="9" class="m0-goto px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 cursor-pointer">Use your own photo</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="view-mod-1" class="module-view hidden grid grid-cols-1 xl:grid-cols-12 gap-4">
       
       <!-- Left: Controls & Presets (3 cols) -->
       <aside class="xl:col-span-3 flex flex-col gap-3">
@@ -1588,6 +1794,25 @@ for each batch:<br/>
       m8: {
         input: { h: 32, w: 32, c: 3 },
         layers: []
+      },
+
+      // Home State: Live forward-pass demo (uses the Module 7 trained weights)
+      m0: {
+        gray: new Float32Array(64),
+        stage: 0,            // 0..6 along the pipeline
+        channel: 0,          // selected feature-map channel
+        filter: 0,           // selected filter in the Filters section
+        cursor: { r: 3, c: 3 },
+        playing: false,
+        speed: 2,
+        lastTick: 0,
+        outOfDomain: false,  // true when the input is an uploaded photo
+        ready: false,        // model finished training
+        failed: false,
+        // The demo keeps its own trained copy of the weights, so Module 7 still
+        // starts from scratch for the student rather than arriving pre-solved.
+        net: null,
+        acc: 0
       },
 
       // Module 9 State: Image Lab (your image through a transparent CNN)
@@ -3320,6 +3545,694 @@ for each batch:<br/>
     }
 
     // --------------------------------------------------------------------------
+    // HOME: LIVE FORWARD-PASS DEMO
+    // Runs the SAME network that Module 7 trains (LAB.m7 weights). Every number
+    // shown on the home screen comes from this one forward pass — nothing is
+    // pre-recorded, and nothing is faked when the model is unavailable.
+    // --------------------------------------------------------------------------
+
+    // Full forward pass keeping each stage separate (Module 7's version fuses
+    // conv+ReLU for speed; here we need them apart so students can see both).
+    function m0Forward(g) {
+      const st = LAB.m0.net;
+      if (!st) return null;
+      const convRaw = [], convRelu = [], pool = [], arg = [];
+      for (let f = 0; f < 4; f++) {
+        const raw = new Float32Array(36);
+        const rel = new Float32Array(36);
+        for (let r = 0; r < 6; r++) {
+          for (let c = 0; c < 6; c++) {
+            let s = st.b1[f];
+            for (let kr = 0; kr < 3; kr++) {
+              for (let kc = 0; kc < 3; kc++) {
+                s += g[(r + kr) * 8 + (c + kc)] * st.W1[f * 9 + kr * 3 + kc];
+              }
+            }
+            raw[r * 6 + c] = s;
+            rel[r * 6 + c] = s > 0 ? s : 0;
+          }
+        }
+        convRaw.push(raw);
+        convRelu.push(rel);
+        const p = new Float32Array(9);
+        const a = new Int16Array(9);
+        for (let pr = 0; pr < 3; pr++) {
+          for (let pc = 0; pc < 3; pc++) {
+            let best = -Infinity, bi = 0;
+            for (let dr = 0; dr < 2; dr++) {
+              for (let dc = 0; dc < 2; dc++) {
+                const idx = (pr * 2 + dr) * 6 + (pc * 2 + dc);
+                if (rel[idx] > best) { best = rel[idx]; bi = idx; }
+              }
+            }
+            p[pr * 3 + pc] = best;
+            a[pr * 3 + pc] = bi;
+          }
+        }
+        pool.push(p);
+        arg.push(a);
+      }
+      const flat = new Float32Array(36);
+      for (let f = 0; f < 4; f++) for (let i = 0; i < 9; i++) flat[f * 9 + i] = pool[f][i];
+      const logits = [0, 0, 0];
+      for (let k = 0; k < 3; k++) {
+        let s = st.b2[k];
+        for (let j = 0; j < 36; j++) s += st.W2[k * 36 + j] * flat[j];
+        logits[k] = s;
+      }
+      // Numerically stable softmax: subtract the largest logit first
+      const mx = Math.max(...logits);
+      const exps = logits.map(v => Math.exp(v - mx));
+      const sumE = exps[0] + exps[1] + exps[2];
+      const probs = exps.map(v => v / sumE);
+      return { convRaw, convRelu, pool, arg, flat, logits, probs };
+    }
+
+    const M0_STAGES = [
+      {
+        key: 'input', name: 'Input', shapeIn: '—', shapeOut: '8 × 8 × 1', params: 0, acts: 64,
+        desc: 'The picture as plain numbers: 64 brightness values between 0 (black) and 1 (white).',
+        formula: 'Shapes are written as height × width × channels.\nThis image is 8 × 8 with 1 channel (grayscale) = 64 values.'
+      },
+      {
+        key: 'conv', name: 'Convolution', shapeIn: '8 × 8 × 1', shapeOut: '6 × 6 × 4', params: 40, acts: 144,
+        desc: 'Four small 3×3 filters slide across the image. Each one reports how strongly its pattern appears at every position.',
+        formula: 'out = floor((in + 2·padding − dilation·(kernel − 1) − 1) / stride + 1)\n     = floor((8 + 2·0 − 1·(3 − 1) − 1) / 1 + 1) = 6\nParameters = (3·3·1 + 1) × 4 filters = 40'
+      },
+      {
+        key: 'relu', name: 'ReLU', shapeIn: '6 × 6 × 4', shapeOut: '6 × 6 × 4', params: 0, acts: 144,
+        desc: 'Every negative number becomes 0. This is what lets the network build up non-linear shapes instead of one big linear formula.',
+        formula: 'f(x) = max(0, x), applied to each value independently.\nShape is unchanged; only values change.'
+      },
+      {
+        key: 'pool', name: 'Max pool', shapeIn: '6 × 6 × 4', shapeOut: '3 × 3 × 4', params: 0, acts: 36,
+        desc: 'Each 2×2 neighbourhood is replaced by its largest value — keeping the strongest response and shrinking the map by half.',
+        formula: 'out = floor((in + 2·padding − dilation·(window − 1) − 1) / stride + 1)\n     = floor((6 + 2·0 − 1·(2 − 1) − 1) / 2 + 1) = 3\nWindow 2 × 2, stride 2, no padding, max operation.'
+      },
+      {
+        key: 'flatten', name: 'Flatten', shapeIn: '3 × 3 × 4', shapeOut: '36', params: 0, acts: 36,
+        desc: 'The four small maps are unrolled into one long list, so a regular neural layer can read them.',
+        formula: 'The count of values never changes: 3 · 3 · 4 = 36.\nOnly the arrangement (rank) changes, from 3-D to a 1-D vector.'
+      },
+      {
+        key: 'dense', name: 'Dense', shapeIn: '36', shapeOut: '3', params: 111, acts: 3,
+        desc: 'Every one of the 36 values votes, with its own weight, on each of the three shapes. The result is three raw scores called logits.',
+        formula: 'score_k = Σ_j W[k, j] · x_j + b_k\nParameters = (36 inputs + 1 bias) × 3 classes = 111'
+      },
+      {
+        key: 'softmax', name: 'Softmax', shapeIn: '3', shapeOut: '3', params: 0, acts: 3,
+        desc: 'The three scores are turned into probabilities that add up to 1. The biggest score becomes the most likely class.',
+        formula: 'p_k = exp(score_k − max(score)) / Σ_j exp(score_j − max(score))\nSubtracting the maximum first keeps the exponentials from overflowing.'
+      }
+    ];
+
+    const M0_SAMPLE_NAMES = ['Cross', 'Plus', 'Ring'];
+
+    // ---- small canvas helpers -------------------------------------------------
+    function m0DrawMatrix(canvas, data, dim, opts) {
+      const o = opts || {};
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+      const cell = Math.min(W, H) / dim;
+      let mx = 1e-6;
+      for (let i = 0; i < data.length; i++) mx = Math.max(mx, Math.abs(data[i]));
+      for (let r = 0; r < dim; r++) {
+        for (let c = 0; c < dim; c++) {
+          const v = data[r * dim + c];
+          const t = Math.min(1, Math.abs(v) / mx);
+          if (o.signed) {
+            ctx.fillStyle = v >= 0
+              ? `rgba(56, 189, 248, ${0.08 + t * 0.9})`
+              : `rgba(244, 63, 94, ${0.08 + t * 0.9})`;
+          } else if (o.gray) {
+            const s = Math.round(16 + t * 220);
+            ctx.fillStyle = `rgb(${s},${s},${s})`;
+          } else {
+            ctx.fillStyle = `rgba(52, 211, 153, ${0.06 + t * 0.92})`;
+          }
+          ctx.fillRect(c * cell, r * cell, cell - 1, cell - 1);
+          if (o.showValues && cell >= 26) {
+            ctx.fillStyle = t > 0.55 ? '#0b1120' : '#94a3b8';
+            ctx.font = `${Math.round(cell * 0.3)}px JetBrains Mono, monospace`;
+            ctx.textAlign = 'center';
+            ctx.fillText(v.toFixed(1), c * cell + cell / 2, r * cell + cell / 2 + cell * 0.1);
+          }
+        }
+      }
+      if (o.highlight) {
+        const { r0, c0, r1, c1 } = o.highlight;
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(c0 * cell, r0 * cell, (c1 - c0 + 1) * cell, (r1 - r0 + 1) * cell);
+      }
+      if (o.cursor) {
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 3]);
+        ctx.strokeRect(o.cursor.c * cell + 1, o.cursor.r * cell + 1, cell - 3, cell - 3);
+        ctx.setLineDash([]);
+      }
+    }
+
+    function m0MiniCanvas(data, dim, size, opts) {
+      const cv = document.createElement('canvas');
+      cv.width = size; cv.height = size;
+      m0DrawMatrix(cv, data, dim, opts);
+      cv.className = 'rounded-lg border border-slate-700 bg-slate-950';
+      return cv;
+    }
+
+    // ---- input handling -------------------------------------------------------
+    function m0SetSample(cls) {
+      LAB.m0.gray = m7MakeSample(cls).g;
+      LAB.m0.outOfDomain = false;
+      renderM0();
+    }
+
+    function m0Clear() {
+      LAB.m0.gray = new Float32Array(64);
+      LAB.m0.outOfDomain = false;
+      renderM0();
+    }
+
+    function m0LoadUploaded(img) {
+      const tmp = document.createElement('canvas');
+      tmp.width = 8; tmp.height = 8;
+      const tctx = tmp.getContext('2d');
+      const side = Math.min(img.width, img.height);
+      tctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 8, 8);
+      const d = tctx.getImageData(0, 0, 8, 8).data;
+      const g = new Float32Array(64);
+      let lo = 1, hi = 0;
+      for (let i = 0; i < 64; i++) {
+        const v = (0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) / 255;
+        g[i] = v;
+        lo = Math.min(lo, v); hi = Math.max(hi, v);
+      }
+      // stretch contrast so an 8×8 thumbnail still has visible structure
+      const span = hi - lo;
+      if (span > 0.01) for (let i = 0; i < 64; i++) g[i] = (g[i] - lo) / span;
+      LAB.m0.gray = g;
+      LAB.m0.outOfDomain = true;
+      renderM0();
+    }
+
+    // ---- rendering ------------------------------------------------------------
+    function renderM0() {
+      const st = LAB.m0;
+
+      // --- status banner ---
+      const dot = document.getElementById('m0-status-dot');
+      const txt = document.getElementById('m0-status-text');
+      if (st.failed) {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-400 inline-block';
+        txt.innerHTML = 'The network\'s weights broke (they became NaN — try a smaller learning rate in Module 7). <button id="m0-retrain" class="underline text-cyan-300 cursor-pointer">Retrain it</button>';
+        const btn = document.getElementById('m0-retrain');
+        if (btn) btn.addEventListener('click', () => m0TrainModel());
+      } else if (!st.ready) {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 inline-block animate-pulse';
+        txt.textContent = 'Training the network in your browser…';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block';
+        txt.textContent = `Network ready — 151 parameters, trained in this page on 90 examples, ${Math.round(st.acc * 100)}% accurate on 30 held-out tests.`;
+      }
+
+      // --- input canvas ---
+      const inputCv = document.getElementById('m0-input-canvas');
+      m0DrawMatrix(inputCv, st.gray, 8, { gray: true, cursor: st.cursorVisible ? st.cursor : null });
+      document.getElementById('m0-input-shape').textContent = '8 × 8 × 1  ·  64 values';
+
+      // --- sample buttons ---
+      const samples = document.getElementById('m0-samples');
+      if (!samples.children.length) {
+        M0_SAMPLE_NAMES.forEach((name, i) => {
+          const b = document.createElement('button');
+          b.className = 'py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 cursor-pointer';
+          b.textContent = name;
+          b.addEventListener('click', () => m0SetSample(i));
+          samples.appendChild(b);
+        });
+      }
+
+      // Until a real trained model exists there is nothing honest to display,
+      // so the output panels stay empty rather than showing placeholder numbers.
+      if (!st.net) {
+        document.getElementById('m0-probs').innerHTML = st.failed
+          ? '<p class="text-xs text-rose-300">No usable model, so no probabilities can be shown.</p>'
+          : '<p class="text-xs text-slate-500">Waiting for training to finish…</p>';
+        const topEl = document.getElementById('m0-pred-top');
+        topEl.textContent = st.failed ? 'unavailable' : '—';
+        topEl.className = `text-lg font-semibold ${st.failed ? 'text-rose-300' : 'text-slate-500'}`;
+        return;
+      }
+
+      // --- the single forward pass that drives everything below ---
+      const fp = m0Forward(st.gray);
+      const finite = fp.probs.every(p => isFinite(p));
+
+      m0RenderStages(fp);
+      m0RenderPrediction(fp, finite);
+      m0RenderFilters(fp);
+    }
+
+    function m0RenderStages(fp) {
+      const st = LAB.m0;
+
+      // stage strip
+      const strip = document.getElementById('m0-stages');
+      strip.innerHTML = '';
+      M0_STAGES.forEach((s, i) => {
+        if (i > 0) {
+          const arrow = document.createElement('span');
+          arrow.className = 'text-slate-600 text-xs select-none';
+          arrow.setAttribute('aria-hidden', 'true');
+          arrow.textContent = '→';
+          strip.appendChild(arrow);
+        }
+        const b = document.createElement('button');
+        b.className = 'stage-chip px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900/80 text-slate-400 border border-slate-700 hover:text-slate-100 cursor-pointer transition';
+        b.textContent = s.name;
+        b.setAttribute('role', 'tab');
+        b.setAttribute('aria-selected', String(i === st.stage));
+        b.tabIndex = i === st.stage ? 0 : -1;
+        b.addEventListener('click', () => { st.stage = i; st.playing = false; m0SyncPlayBtn(); renderM0(); });
+        b.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            st.stage = (i + (e.key === 'ArrowRight' ? 1 : -1) + M0_STAGES.length) % M0_STAGES.length;
+            st.playing = false; m0SyncPlayBtn(); renderM0();
+            strip.querySelector('[aria-selected="true"]').focus();
+          }
+        });
+        strip.appendChild(b);
+      });
+
+      const stage = M0_STAGES[st.stage];
+      document.getElementById('m0-stage-title').textContent = stage.name;
+      document.getElementById('m0-stage-desc').textContent = stage.desc;
+      document.getElementById('m0-shape-in').textContent = stage.shapeIn;
+      document.getElementById('m0-shape-out').textContent = stage.shapeOut;
+
+      // stage visual
+      const vis = document.getElementById('m0-stage-visual');
+      vis.innerHTML = '';
+      const chNav = document.getElementById('m0-channel-nav');
+      chNav.className = 'hidden items-center justify-center gap-2 text-xs';
+      const ch = st.channel;
+
+      const labelled = (node, caption, sub) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'flex flex-col items-center gap-1.5';
+        const t = document.createElement('p');
+        t.className = 'text-xs font-medium text-slate-300';
+        t.textContent = caption;
+        wrap.appendChild(t);
+        wrap.appendChild(node);
+        if (sub) {
+          const s = document.createElement('p');
+          s.className = 'text-[11px] text-slate-500 font-mono-tech';
+          s.textContent = sub;
+          wrap.appendChild(s);
+        }
+        return wrap;
+      };
+
+      if (stage.key === 'input') {
+        vis.appendChild(labelled(m0MiniCanvas(st.gray, 8, 200, { gray: true, showValues: true }), 'Your image as numbers', '8 × 8 × 1'));
+      } else if (stage.key === 'conv') {
+        vis.appendChild(labelled(m0MiniCanvas(st.gray, 8, 130, { gray: true }), 'Input', '8 × 8 × 1'));
+        vis.appendChild(labelled(m0MiniCanvas(Array.from(LAB.m0.net.W1.slice(ch * 9, ch * 9 + 9)), 3, 80, { signed: true, showValues: true }), `Filter ${ch + 1} weights`, '3 × 3'));
+        vis.appendChild(labelled(m0MiniCanvas(fp.convRaw[ch], 6, 130, { signed: true }), `Output, channel ${ch + 1}`, '6 × 6 (of 4)'));
+        m0ChannelNav(4);
+      } else if (stage.key === 'relu') {
+        vis.appendChild(labelled(m0MiniCanvas(fp.convRaw[ch], 6, 140, { signed: true, showValues: true }), 'Before — red values are negative', '6 × 6'));
+        vis.appendChild(labelled(m0MiniCanvas(fp.convRelu[ch], 6, 140, { showValues: true }), 'After — negatives are now 0', '6 × 6'));
+        m0ChannelNav(4);
+      } else if (stage.key === 'pool') {
+        vis.appendChild(labelled(m0MiniCanvas(fp.convRelu[ch], 6, 140, { showValues: true }), 'Before pooling', '6 × 6'));
+        vis.appendChild(labelled(m0MiniCanvas(fp.pool[ch], 3, 100, { showValues: true }), 'After pooling', '3 × 3'));
+        m0ChannelNav(4);
+      } else if (stage.key === 'flatten') {
+        const strip2 = document.createElement('div');
+        strip2.className = 'grid grid-cols-12 gap-[3px] max-w-[460px]';
+        let mx = 1e-6;
+        for (let i = 0; i < 36; i++) mx = Math.max(mx, fp.flat[i]);
+        for (let i = 0; i < 36; i++) {
+          const d = document.createElement('div');
+          const t = Math.min(1, fp.flat[i] / mx);
+          d.className = 'h-7 rounded-[3px]';
+          d.style.background = `rgba(52, 211, 153, ${0.06 + t * 0.9})`;
+          d.title = `value ${i}: ${fp.flat[i].toFixed(3)}`;
+          strip2.appendChild(d);
+        }
+        vis.appendChild(labelled(strip2, 'The same 36 numbers, in one row', '36'));
+      } else if (stage.key === 'dense' || stage.key === 'softmax') {
+        const isSoft = stage.key === 'softmax';
+        const vals = isSoft ? fp.probs : fp.logits;
+        const box = document.createElement('div');
+        box.className = 'flex flex-col gap-2 w-full max-w-[380px]';
+        const lo = Math.min(...vals), hi = Math.max(...vals);
+        vals.forEach((v, k) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2';
+          const pct = isSoft ? v * 100 : ((v - Math.min(0, lo)) / (Math.max(hi, 0.001) - Math.min(0, lo) || 1)) * 100;
+          row.innerHTML = `
+            <span class="text-xs w-16 text-slate-300">${M7_CLASSES[k]}</span>
+            <div class="flex-1 h-5 rounded bg-slate-900 border border-slate-800 overflow-hidden">
+              <div class="h-full" style="width:${Math.max(2, Math.min(100, pct))}%;background:${M7_CLASS_COLORS[k]};opacity:.8"></div>
+            </div>
+            <span class="font-mono-tech text-xs w-16 text-right text-slate-300">${isSoft ? (v * 100).toFixed(1) + '%' : v.toFixed(2)}</span>`;
+          box.appendChild(row);
+        });
+        vis.appendChild(labelled(box, isSoft ? 'Probabilities (sum = 1)' : 'Raw scores (logits)', isSoft ? '3' : '3'));
+      }
+
+      // details disclosure
+      document.getElementById('m0-detail-formula').textContent = stage.formula;
+      const stats = document.getElementById('m0-detail-stats');
+      stats.innerHTML = [
+        ['Output shape', stage.shapeOut],
+        ['Values produced', String(stage.acts)],
+        ['Learnable parameters', String(stage.params)],
+        ['Shape convention', 'H × W × C']
+      ].map(([k, v]) => `<div class="bg-slate-900/80 rounded-lg p-2 border border-slate-800">
+          <p class="text-[10px] text-slate-500">${k}</p>
+          <p class="font-mono-tech text-xs text-slate-200">${v}</p>
+        </div>`).join('');
+
+      const valBox = document.getElementById('m0-detail-values');
+      let arr = null, dim = 0, note = '';
+      if (stage.key === 'input') { arr = st.gray; dim = 8; }
+      else if (stage.key === 'conv') { arr = fp.convRaw[ch]; dim = 6; note = `channel ${ch + 1} of 4 — the other 3 channels are computed too, just not shown here`; }
+      else if (stage.key === 'relu') { arr = fp.convRelu[ch]; dim = 6; note = `channel ${ch + 1} of 4`; }
+      else if (stage.key === 'pool') { arr = fp.pool[ch]; dim = 3; note = `channel ${ch + 1} of 4`; }
+      else if (stage.key === 'flatten') { arr = fp.flat; dim = 0; }
+      if (arr && dim) {
+        let s = '';
+        for (let r = 0; r < dim; r++) {
+          s += Array.from({ length: dim }, (_, c) => arr[r * dim + c].toFixed(2).padStart(6)).join(' ') + '\n';
+        }
+        valBox.textContent = (note ? note + '\n\n' : '') + s;
+      } else if (arr) {
+        valBox.textContent = Array.from(arr).map(v => v.toFixed(2)).join(', ');
+      } else {
+        valBox.textContent = stage.key === 'dense'
+          ? `logits = [${fp.logits.map(v => v.toFixed(3)).join(', ')}]`
+          : `probabilities = [${fp.probs.map(v => v.toFixed(4)).join(', ')}]  (sum = ${fp.probs.reduce((a, b) => a + b, 0).toFixed(4)})`;
+      }
+    }
+
+    function m0ChannelNav(n) {
+      const nav = document.getElementById('m0-channel-nav');
+      nav.className = 'flex items-center justify-center gap-2 text-xs';
+      nav.innerHTML = '<span class="text-slate-400">Showing channel</span>';
+      for (let i = 0; i < n; i++) {
+        const b = document.createElement('button');
+        const active = LAB.m0.channel === i;
+        b.className = `w-7 h-7 rounded-lg text-xs font-mono-tech border cursor-pointer ${active ? 'bg-cyan-500/20 text-cyan-100 border-cyan-400/60' : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'}`;
+        b.textContent = String(i + 1);
+        b.setAttribute('aria-label', `Show channel ${i + 1} of ${n}`);
+        b.setAttribute('aria-pressed', String(active));
+        b.addEventListener('click', () => { LAB.m0.channel = i; renderM0(); });
+        nav.appendChild(b);
+      }
+      const hint = document.createElement('span');
+      hint.className = 'text-slate-500';
+      hint.textContent = `of ${n} — one per filter`;
+      nav.appendChild(hint);
+    }
+
+    function m0RenderPrediction(fp, finite) {
+      const st = LAB.m0;
+      const wrap = document.getElementById('m0-probs');
+      const top = document.getElementById('m0-pred-top');
+      const banner = document.getElementById('m0-pred-banner');
+      const note = document.getElementById('m0-domain-note');
+
+      if (!finite) {
+        wrap.innerHTML = '<p class="text-xs text-rose-300">The forward pass produced invalid numbers, so there is nothing to show. Retrain the network to continue.</p>';
+        top.textContent = 'unavailable';
+        top.className = 'text-lg font-semibold text-rose-300';
+        banner.className = 'rounded-xl border border-rose-500/50 bg-rose-950/30 px-3 py-2.5';
+        note.className = 'hidden';
+        return;
+      }
+
+      const blank = st.gray.every(v => v < 0.02);
+      const predIdx = fp.probs.indexOf(Math.max(...fp.probs));
+      top.textContent = blank ? 'nothing drawn yet' : M7_CLASSES[predIdx];
+      top.className = `text-lg font-semibold ${blank ? 'text-slate-500' : 'text-white'}`;
+      banner.className = 'rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-2.5';
+
+      wrap.innerHTML = '';
+      fp.probs.forEach((p, k) => {
+        const row = document.createElement('div');
+        row.className = 'flex flex-col gap-1';
+        row.innerHTML = `
+          <div class="flex items-center justify-between text-xs">
+            <span class="${k === predIdx && !blank ? 'text-white font-semibold' : 'text-slate-300'}">${M7_CLASSES[k]}</span>
+            <span class="font-mono-tech text-slate-400">${(p * 100).toFixed(1)}%</span>
+          </div>
+          <div class="h-2.5 rounded-full bg-slate-900 border border-slate-800 overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-500" style="width:${Math.max(1, p * 100)}%;background:${M7_CLASS_COLORS[k]};opacity:${k === predIdx ? 0.95 : 0.5}"></div>
+          </div>`;
+        wrap.appendChild(row);
+      });
+      const sum = fp.probs.reduce((a, b) => a + b, 0);
+      const sumLine = document.createElement('p');
+      sumLine.className = 'text-[11px] text-slate-500 font-mono-tech pt-1';
+      sumLine.textContent = `total = ${sum.toFixed(3)}`;
+      wrap.appendChild(sumLine);
+
+      if (st.outOfDomain) {
+        note.className = 'text-[11px] leading-relaxed rounded-lg border px-3 py-2 border-amber-500/40 bg-amber-950/30 text-amber-200';
+        note.textContent = 'Heads up: this network has only ever seen crosses, pluses and rings. The feature maps from your picture are genuine, but these probabilities say nothing meaningful about what your photo actually contains.';
+      } else if (blank) {
+        note.className = 'text-[11px] leading-relaxed rounded-lg border px-3 py-2 border-slate-700 bg-slate-900/60 text-slate-400';
+        note.textContent = 'The canvas is empty, so the network is only reacting to its biases. Draw something or pick a sample.';
+      } else {
+        note.className = 'hidden';
+      }
+    }
+
+    function m0RenderFilters(fp) {
+      const st = LAB.m0;
+      const list = document.getElementById('m0-filter-list');
+      list.innerHTML = '';
+      for (let f = 0; f < 4; f++) {
+        const active = st.filter === f;
+        const b = document.createElement('button');
+        b.className = `p-2 rounded-xl border cursor-pointer flex items-center gap-2 transition ${active ? 'bg-cyan-500/10 border-cyan-400/50' : 'bg-slate-900/70 border-slate-700 hover:border-slate-500'}`;
+        b.setAttribute('role', 'tab');
+        b.setAttribute('aria-selected', String(active));
+        const mini = m0MiniCanvas(Array.from(LAB.m0.net.W1.slice(f * 9, f * 9 + 9)), 3, 40, { signed: true });
+        b.appendChild(mini);
+        const lbl = document.createElement('span');
+        lbl.className = `text-xs ${active ? 'text-cyan-100 font-semibold' : 'text-slate-300'}`;
+        lbl.textContent = `Filter ${f + 1}`;
+        b.appendChild(lbl);
+        b.addEventListener('click', () => { st.filter = f; renderM0(); });
+        list.appendChild(b);
+      }
+
+      // weights grid with numbers
+      const wg = document.getElementById('m0-filter-weights');
+      wg.innerHTML = '';
+      const w = LAB.m0.net.W1.slice(st.filter * 9, st.filter * 9 + 9);
+      let mxW = 1e-6;
+      for (let i = 0; i < 9; i++) mxW = Math.max(mxW, Math.abs(w[i]));
+      for (let i = 0; i < 9; i++) {
+        const t = Math.min(1, Math.abs(w[i]) / mxW);
+        const d = document.createElement('div');
+        d.className = 'w-11 h-11 rounded-lg flex items-center justify-center font-mono-tech text-[10px] border border-slate-700';
+        d.style.background = w[i] >= 0 ? `rgba(56,189,248,${0.08 + t * 0.75})` : `rgba(244,63,94,${0.08 + t * 0.75})`;
+        d.style.color = t > 0.5 ? '#f8fafc' : '#94a3b8';
+        d.textContent = isFinite(w[i]) ? w[i].toFixed(2) : 'NaN';
+        wg.appendChild(d);
+      }
+
+      // response map for this filter, from the same forward pass
+      m0DrawMatrix(document.getElementById('m0-filter-response'), fp.convRelu[st.filter], 6, {});
+
+      // strongest-responding 3×3 region of the input
+      const resp = fp.convRelu[st.filter];
+      let bi = 0, bv = -Infinity;
+      for (let i = 0; i < 36; i++) if (resp[i] > bv) { bv = resp[i]; bi = i; }
+      const br = Math.floor(bi / 6), bc = bi % 6;
+      const patch = new Float32Array(9);
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) patch[r * 3 + c] = st.gray[(br + r) * 8 + (bc + c)];
+      m0DrawMatrix(document.getElementById('m0-filter-patch'), patch, 3, { gray: true, showValues: true });
+      document.getElementById('m0-filter-patch-caption').textContent =
+        bv > 0.001 ? `rows ${br}–${br + 2}, cols ${bc}–${bc + 2} · response ${bv.toFixed(2)}` : 'no positive response anywhere';
+
+      document.getElementById('m0-filter-note').textContent = bv > 0.001
+        ? `Filter ${st.filter + 1} responds most strongly to the highlighted patch of your input. These weights were shaped by gradient descent, so any edge-like or blob-like behaviour you notice is something it discovered — not a label anyone assigned to it.`
+        : `Filter ${st.filter + 1} finds nothing it likes in this input: every response is zero or negative, so ReLU flattens the whole map.`;
+    }
+
+    function m0SyncPlayBtn() {
+      const b = document.getElementById('m0-btn-play');
+      b.textContent = LAB.m0.playing ? '❚❚ Pause' : '▶ Play';
+      b.setAttribute('aria-pressed', String(LAB.m0.playing));
+    }
+
+    // ---- training the model that this screen demonstrates ---------------------
+    function m0TrainModel() {
+      LAB.m0.ready = false;
+      LAB.m0.failed = false;
+      LAB.m0.net = null;
+      m7GenData();
+      m7InitWeights();
+      LAB.m7.lr = 0.02;
+      renderM0();
+      // Train in slices so the first paint is never blocked by the loop.
+      let done = 0;
+      const target = 60;
+      const slice = () => {
+        const end = Math.min(target, done + 12);
+        for (; done < end; done++) m7TrainEpoch();
+        if (LAB.m7.exploded) {
+          LAB.m0.failed = true;
+          LAB.m0.ready = false;
+          renderM0();
+          return;
+        }
+        if (done < target) { setTimeout(slice, 0); return; }
+
+        // Keep a private copy of the trained weights for this screen, then hand
+        // Module 7 back a fresh random network so students still get to watch
+        // it learn (and still have to earn the training challenge themselves).
+        LAB.m0.net = {
+          W1: Float32Array.from(LAB.m7.W1),
+          b1: Float32Array.from(LAB.m7.b1),
+          W2: Float32Array.from(LAB.m7.W2),
+          b2: Float32Array.from(LAB.m7.b2)
+        };
+        LAB.m0.acc = LAB.m7.accHist.length ? LAB.m7.accHist[LAB.m7.accHist.length - 1] : 0;
+        m7InitWeights();
+        LAB.m0.ready = true;
+        renderM0();
+        if (LAB.activeModule === 7) renderM7();
+      };
+      setTimeout(slice, 30);
+    }
+
+    // ---- wiring ---------------------------------------------------------------
+    function m0Wire() {
+      const cv = document.getElementById('m0-input-canvas');
+      let painting = false, paintVal = 1;
+
+      const cellFrom = (e) => {
+        const rect = cv.getBoundingClientRect();
+        const pt = e.touches ? e.touches[0] : e;
+        return {
+          r: Math.max(0, Math.min(7, Math.floor(((pt.clientY - rect.top) / rect.height) * 8))),
+          c: Math.max(0, Math.min(7, Math.floor(((pt.clientX - rect.left) / rect.width) * 8)))
+        };
+      };
+      const paintAt = (r, c, v) => {
+        LAB.m0.gray[r * 8 + c] = v;
+        LAB.m0.outOfDomain = false;
+        LAB.m0.cursor = { r, c };
+        renderM0();
+      };
+
+      cv.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        cv.setPointerCapture(e.pointerId);
+        const { r, c } = cellFrom(e);
+        paintVal = LAB.m0.gray[r * 8 + c] > 0.5 ? 0 : 1;
+        painting = true;
+        LAB.m0.cursorVisible = false;
+        paintAt(r, c, paintVal);
+      });
+      cv.addEventListener('pointermove', (e) => {
+        if (!painting) return;
+        const { r, c } = cellFrom(e);
+        if (LAB.m0.gray[r * 8 + c] !== paintVal) paintAt(r, c, paintVal);
+      });
+      const endPaint = () => { painting = false; };
+      cv.addEventListener('pointerup', endPaint);
+      cv.addEventListener('pointercancel', endPaint);
+      cv.addEventListener('focus', () => { LAB.m0.cursorVisible = true; renderM0(); });
+      cv.addEventListener('blur', () => { LAB.m0.cursorVisible = false; renderM0(); });
+      cv.addEventListener('keydown', (e) => {
+        const cur = LAB.m0.cursor;
+        const moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+        if (moves[e.key]) {
+          e.preventDefault();
+          cur.r = Math.max(0, Math.min(7, cur.r + moves[e.key][0]));
+          cur.c = Math.max(0, Math.min(7, cur.c + moves[e.key][1]));
+          LAB.m0.cursorVisible = true;
+          renderM0();
+        } else if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          paintAt(cur.r, cur.c, LAB.m0.gray[cur.r * 8 + cur.c] > 0.5 ? 0 : 1);
+          LAB.m0.cursorVisible = true;
+          renderM0();
+        }
+      });
+
+      document.getElementById('m0-btn-clear').addEventListener('click', m0Clear);
+
+      // upload (local only; object URL is revoked as soon as the image decodes)
+      const fileInput = document.getElementById('m0-file');
+      document.getElementById('m0-btn-upload').addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+          document.getElementById('m0-status-text').textContent = 'That file is not an image — try a PNG or JPEG.';
+          return;
+        }
+        if (file.size > 12 * 1024 * 1024) {
+          document.getElementById('m0-status-text').textContent = 'That image is larger than 12 MB — try a smaller one.';
+          return;
+        }
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(url); m0LoadUploaded(img); };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          document.getElementById('m0-status-text').textContent = 'That image could not be decoded.';
+        };
+        img.src = url;
+        fileInput.value = '';
+      });
+
+      // playback
+      document.getElementById('m0-btn-prev').addEventListener('click', () => {
+        LAB.m0.stage = (LAB.m0.stage - 1 + M0_STAGES.length) % M0_STAGES.length;
+        LAB.m0.playing = false; m0SyncPlayBtn(); renderM0();
+      });
+      document.getElementById('m0-btn-next').addEventListener('click', () => {
+        LAB.m0.stage = (LAB.m0.stage + 1) % M0_STAGES.length;
+        LAB.m0.playing = false; m0SyncPlayBtn(); renderM0();
+      });
+      document.getElementById('m0-btn-play').addEventListener('click', () => {
+        LAB.m0.playing = !LAB.m0.playing;
+        LAB.m0.lastTick = performance.now();
+        m0SyncPlayBtn();
+      });
+      document.getElementById('m0-speed').addEventListener('input', (e) => {
+        LAB.m0.speed = parseInt(e.target.value, 10);
+      });
+      document.getElementById('m0-btn-reset').addEventListener('click', () => {
+        LAB.m0.stage = 0; LAB.m0.channel = 0; LAB.m0.playing = false;
+        m0SyncPlayBtn(); renderM0();
+      });
+
+      document.getElementById('m0-link-sandbox').addEventListener('click', (e) => {
+        e.preventDefault();
+        switchModule(1);
+      });
+      document.querySelectorAll('.m0-goto').forEach((b) => {
+        b.addEventListener('click', () => switchModule(parseInt(b.dataset.m0Goto, 10)));
+      });
+    }
+
+    // --------------------------------------------------------------------------
     // MODULE 9 LOGIC & RENDERING (IMAGE LAB — YOUR IMAGE THROUGH THE NETWORK)
     // --------------------------------------------------------------------------
     const M9_CLASSIC = {
@@ -3362,7 +4275,7 @@ for each batch:<br/>
     function m9Bank() {
       if (LAB.m9.bank === 'learned') {
         const ks = [];
-        for (let f = 0; f < 4; f++) ks.push(Array.from(LAB.m7.W1.slice(f * 9, f * 9 + 9)));
+        for (let f = 0; f < 4; f++) ks.push(Array.from(LAB.m0.net.W1.slice(f * 9, f * 9 + 9)));
         return { names: ['Learned 1', 'Learned 2', 'Learned 3', 'Learned 4'], kernels: ks };
       }
       if (LAB.m9.bank === 'm1') {
@@ -4108,6 +5021,20 @@ for each batch:<br/>
           : 'mod-tab px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-900/80 text-slate-400 hover:text-slate-200 border border-slate-700/80';
       });
 
+      // The Live Demo screen stays uncluttered: course tabs collapse and the
+      // challenge drawer steps out of the way of the running experiment.
+      const isHome = modNum === 0;
+      const homeTab = document.getElementById('home-tab');
+      homeTab.className = isHome
+        ? 'px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-cyan-500/20 text-cyan-100 border border-cyan-400/50'
+        : 'px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-900/80 text-slate-300 hover:text-white border border-slate-700/80';
+      const chal = document.getElementById('btn-toggle-challenges');
+      chal.classList.toggle('hidden', isHome);
+      chal.classList.toggle('flex', !isHome);
+      if (isHome) document.getElementById('challenges-drawer').classList.add('hidden');
+      else m0SetModuleNav(true);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+
       if (modNum === 1) renderM1();
       if (modNum === 2) renderM2();
       if (modNum === 3) renderM3();
@@ -4129,8 +5056,25 @@ for each batch:<br/>
           renderM9();
         }, 30);
       }
+      if (modNum === 0) renderM0();
       evaluateChallenges();
     }
+
+    // Collapsible course-module navigation
+    function m0SetModuleNav(open) {
+      const nav = document.getElementById('module-tabs');
+      const btn = document.getElementById('btn-toggle-modules');
+      nav.classList.toggle('hidden', !open);
+      nav.classList.toggle('flex', open);
+      btn.setAttribute('aria-expanded', String(open));
+      document.getElementById('modules-caret').textContent = open ? '▴' : '▾';
+    }
+
+    document.getElementById('home-tab').addEventListener('click', () => switchModule(0));
+    document.getElementById('btn-toggle-modules').addEventListener('click', () => {
+      const nav = document.getElementById('module-tabs');
+      m0SetModuleNav(nav.classList.contains('hidden'));
+    });
 
     // Top Nav Tab Clicks
     document.querySelectorAll('.mod-tab').forEach((btn) => {
@@ -4580,6 +5524,16 @@ for each batch:<br/>
         }
       }
 
+      // Home: step the forward pass from stage to stage
+      if (LAB.activeModule === 0 && LAB.m0.playing) {
+        const interval = 1500 / LAB.m0.speed;
+        if (now - LAB.m0.lastTick > interval) {
+          LAB.m0.lastTick = now;
+          LAB.m0.stage = (LAB.m0.stage + 1) % M0_STAGES.length;
+          renderM0();
+        }
+      }
+
       // Module 9 Three.js Render
       if (LAB.activeModule === 9 && LAB.m9.threeInit && m9Renderer && m9Scene && m9Camera) {
         m9Controls.update();
@@ -4596,6 +5550,8 @@ for each batch:<br/>
       m7InitWeights();
       m9Wire();
       m9LoadSample();
+      m0Wire();
+      LAB.m0.gray = m7MakeSample(0).g;   // start on a shape the network knows
       renderM1();
       renderM2();
       renderM3();
@@ -4605,6 +5561,8 @@ for each batch:<br/>
       renderM8();
       evaluateChallenges();
       requestAnimationFrame(animateLoop);
+      switchModule(0);
+      m0TrainModel();                    // real training, then the demo goes live
     };
   </script>
 </body>

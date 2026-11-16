@@ -4,7 +4,9 @@
 
 An interactive, zero-install course on Convolutional Neural Networks — open the page and learn by doing. Built as a single self-contained HTML file.
 
-## The 8 Modules
+The landing screen is a **live forward-pass demo**: draw a shape (or upload a picture) and watch it travel through a real CNN — `Image → Conv → ReLU → MaxPool → Flatten → Dense → Softmax` — inspecting the genuine tensors at every stage. The network is trained in your browser when the page loads; nothing shown is pre-recorded or faked.
+
+## The course modules
 
 | # | Module | What you learn |
 |---|--------|----------------|
