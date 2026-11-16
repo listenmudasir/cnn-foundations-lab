@@ -16,8 +16,9 @@ An interactive, zero-install course on Convolutional Neural Networks — open th
 | 6 | Backpropagation | Live computational graph, chain rule with your numbers, gradient-descent playground |
 | 7 | Training Lab | A real 151-parameter CNN trains live in your browser — watch kernels self-organize |
 | 8 | Architecture Studio | Design your own CNN: shapes, params, receptive field, LeNet/VGG presets, Design Coach |
+| 9 | 📷 Image Lab | Upload **your own photo** (or webcam) — trace any activation back to the exact pixels it saw, in 2D and 3D |
 
-Plus **8 auto-verified lab challenges** (🎓 button, top right).
+Plus **10 auto-verified lab challenges** with progress saved in your browser (🎓 button, top right).
 
 ## Goal
 

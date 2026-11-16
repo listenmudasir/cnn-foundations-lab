@@ -145,12 +145,15 @@
         <button data-mod="8" class="mod-tab px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-900/80 text-slate-400 hover:text-slate-200 border border-slate-700/80">
           8. Architecture Studio
         </button>
+        <button data-mod="9" class="mod-tab px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-slate-900/80 text-slate-400 hover:text-slate-200 border border-slate-700/80">
+          📷 9. Image Lab
+        </button>
       </nav>
 
       <!-- Student Lab Challenges Toggle Button -->
       <button id="btn-toggle-challenges" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500/20 to-emerald-500/20 hover:from-amber-500/30 hover:to-emerald-500/30 text-amber-200 border border-amber-400/45 flex items-center gap-2 transition cursor-pointer shadow-md">
         <span>🎓 Lab Challenges</span>
-        <span id="challenge-progress-badge" class="font-mono-tech text-[11px] px-1.5 py-0.5 rounded-md bg-slate-950/80 text-emerald-300 border border-emerald-500/30">0/8</span>
+        <span id="challenge-progress-badge" class="font-mono-tech text-[11px] px-1.5 py-0.5 rounded-md bg-slate-950/80 text-emerald-300 border border-emerald-500/30">0/10</span>
       </button>
     </div>
   </header>
@@ -1347,6 +1350,142 @@ for each batch:<br/>
       </aside>
     </div>
 
+    <!-- ===================================================================== -->
+    <!-- MODULE 9: IMAGE LAB — YOUR OWN IMAGE THROUGH A TRANSPARENT CNN        -->
+    <!-- ===================================================================== -->
+    <div id="view-mod-9" class="module-view hidden grid grid-cols-1 xl:grid-cols-12 gap-4">
+
+      <!-- Left: Upload / Webcam / Settings (3 cols) -->
+      <aside class="xl:col-span-3 flex flex-col gap-3">
+        <div class="glass-panel rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-mono-tech uppercase tracking-wider text-cyan-400 font-bold">Module 09 // Your Data</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Image Lab</span>
+          </div>
+          <h2 class="text-base font-bold text-white">Your Image Through the Network</h2>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Upload <strong class="text-cyan-300">your own photo</strong> and push it through a fully transparent 2-stage CNN — every activation inspectable. Click any cell in any feature map and see <strong class="text-amber-300">exactly which pixels of your image</strong> it looked at.
+          </p>
+
+          <!-- Dropzone -->
+          <div id="m9-dropzone" class="border-2 border-dashed border-cyan-500/40 hover:border-cyan-400 rounded-xl p-4 text-center cursor-pointer transition bg-slate-950/60">
+            <div class="text-2xl mb-1">🖼️</div>
+            <div class="text-xs font-bold text-cyan-200">Drop an image here or click to browse</div>
+            <div class="text-[10px] text-slate-400 mt-1">Selfie, your desk, a pet — anything. Processed 100% locally, never uploaded anywhere.</div>
+            <input id="m9-file" type="file" accept="image/*" class="hidden" />
+          </div>
+
+          <!-- Webcam -->
+          <div class="flex gap-2">
+            <button id="m9-btn-cam" class="flex-1 py-2 rounded-xl text-xs font-bold bg-violet-500/20 hover:bg-violet-500/30 text-violet-200 border border-violet-400/40 cursor-pointer">📷 Webcam</button>
+            <button id="m9-btn-capture" class="flex-1 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-500 border border-slate-700 cursor-pointer hidden">⦿ Capture</button>
+            <button id="m9-btn-sample" class="flex-1 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer">★ Sample</button>
+          </div>
+          <video id="m9-video" class="hidden w-full rounded-xl border border-violet-500/40" autoplay playsinline muted></video>
+
+          <!-- Resolution -->
+          <div class="pt-2 border-t border-slate-800">
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="font-semibold text-emerald-300">Working Resolution</span>
+              <span class="text-[10px] text-slate-400">smaller = see every pixel</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button data-m9-res="32" class="m9-res-btn py-1.5 rounded-lg text-[11px] font-mono-tech font-bold bg-slate-900 text-slate-400 border border-slate-700 cursor-pointer">32×32</button>
+              <button data-m9-res="48" class="m9-res-btn py-1.5 rounded-lg text-[11px] font-mono-tech font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/50 cursor-pointer">48×48</button>
+              <button data-m9-res="64" class="m9-res-btn py-1.5 rounded-lg text-[11px] font-mono-tech font-bold bg-slate-900 text-slate-400 border border-slate-700 cursor-pointer">64×64</button>
+            </div>
+          </div>
+
+          <!-- Kernel Bank -->
+          <div class="pt-2 border-t border-slate-800">
+            <label class="text-xs font-semibold text-amber-300 block mb-1.5">Layer-1 Kernel Bank</label>
+            <div class="flex flex-col gap-1.5">
+              <button data-m9-bank="classic" class="m9-bank-btn px-2.5 py-1.5 rounded-lg text-left text-[11px] font-medium bg-amber-500/20 text-amber-100 border border-amber-400/50 cursor-pointer"><strong>Classic bank</strong> — 8 hand-crafted detectors (edges, blobs, blur)</button>
+              <button data-m9-bank="m1" class="m9-bank-btn px-2.5 py-1.5 rounded-lg text-left text-[11px] font-medium bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700 cursor-pointer"><strong class="text-cyan-300">Your Module-1 kernel</strong> in slot 1 + 7 classics</button>
+              <button data-m9-bank="learned" class="m9-bank-btn px-2.5 py-1.5 rounded-lg text-left text-[11px] font-medium bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700 cursor-pointer"><strong class="text-emerald-300">Module-7 learned kernels</strong> — what SGD invented (4 ch)</button>
+            </div>
+          </div>
+
+          <div id="m9-pipeline-note" class="bg-slate-950/85 p-3 rounded-xl border border-slate-800 text-[11px] text-slate-300 leading-relaxed">
+            <strong class="text-white block mb-1">The transparent pipeline:</strong>
+            <span class="font-mono-tech text-[10px] text-cyan-300">Gray → Conv3×3(same)×8 → ReLU → MaxPool2 → Conv3×3 combine → ReLU → MaxPool2</span><br/>
+            Pure JS — no library, no black box. Every number on screen is the real activation.
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center: Original + RF overlay, selected map, thumbnails (5 cols) -->
+      <section class="xl:col-span-5 flex flex-col gap-4">
+        <div class="glass-panel rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-white">Your Image & Receptive Field Tracer</h3>
+            <span id="m9-rf-readout" class="font-mono-tech text-[10px] px-2 py-1 rounded-lg bg-amber-500/10 text-amber-300 border border-amber-500/30">click any feature-map cell →</span>
+          </div>
+          <div class="flex items-start justify-center gap-4 flex-wrap">
+            <div class="flex flex-col items-center gap-1">
+              <span class="text-[10px] font-bold text-slate-300">Original (grayscale tensor)</span>
+              <canvas id="m9-orig" width="240" height="240" class="rounded-xl border border-cyan-500/40 bg-slate-950 cursor-crosshair"></canvas>
+              <span id="m9-orig-caption" class="text-[10px] text-slate-500 font-mono-tech">48×48 = 2304 input neurons</span>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+              <span class="text-[10px] font-bold text-amber-300">RF patch (what the cell sees)</span>
+              <canvas id="m9-patch" width="120" height="120" class="rounded-xl border border-amber-500/50 bg-slate-950"></canvas>
+              <span id="m9-patch-caption" class="text-[10px] text-slate-500 font-mono-tech">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-4 flex flex-col gap-3 flex-1">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-white">Feature Map Explorer</h3>
+              <p id="m9-sel-caption" class="text-[11px] text-slate-400">Conv-1 · ch 1 — click cells to trace receptive fields</p>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button data-m9-layer="c1" class="m9-layer-btn px-2.5 py-1.5 rounded-lg text-[10px] font-mono-tech font-bold bg-cyan-500/20 text-cyan-200 border border-cyan-400/50 cursor-pointer">Conv-1<br/><span class="opacity-70">RF 3×3</span></button>
+              <button data-m9-layer="p1" class="m9-layer-btn px-2.5 py-1.5 rounded-lg text-[10px] font-mono-tech font-bold bg-slate-900 text-slate-400 border border-slate-700 cursor-pointer">Pool-1<br/><span class="opacity-70">RF 4×4</span></button>
+              <button data-m9-layer="c2" class="m9-layer-btn px-2.5 py-1.5 rounded-lg text-[10px] font-mono-tech font-bold bg-slate-900 text-slate-400 border border-slate-700 cursor-pointer">Conv-2<br/><span class="opacity-70">RF 8×8</span></button>
+              <button data-m9-layer="p2" class="m9-layer-btn px-2.5 py-1.5 rounded-lg text-[10px] font-mono-tech font-bold bg-slate-900 text-slate-400 border border-slate-700 cursor-pointer">Pool-2<br/><span class="opacity-70">RF 10×10</span></button>
+            </div>
+          </div>
+
+          <div class="flex items-start justify-center gap-4 flex-wrap">
+            <div class="flex flex-col items-center gap-1">
+              <canvas id="m9-selmap" width="240" height="240" class="rounded-xl border border-violet-500/40 bg-slate-950 cursor-crosshair"></canvas>
+              <span id="m9-cell-readout" class="text-[10px] text-slate-400 font-mono-tech">hover/click a cell</span>
+            </div>
+            <div class="flex flex-col gap-2">
+              <div>
+                <span class="text-[10px] font-bold text-cyan-300 block mb-1">Layer 1 — early detectors (edges)</span>
+                <div id="m9-thumbs-l1" class="grid grid-cols-4 gap-1.5"></div>
+              </div>
+              <div>
+                <span class="text-[10px] font-bold text-emerald-300 block mb-1">Layer 2 — deeper combinations</span>
+                <div id="m9-thumbs-l2" class="grid grid-cols-4 gap-1.5"></div>
+              </div>
+              <p class="text-[10px] text-slate-400 leading-relaxed max-w-[260px]">Early maps light up on <strong class="text-cyan-300">edges</strong> of your photo; layer-2 maps respond to <strong class="text-emerald-300">combinations</strong> (corners, junctions, blobs) over bigger regions — the feature hierarchy, on <em>your</em> pixels.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: 3D Feature-Map Stack (4 cols) -->
+      <section class="xl:col-span-4 glass-panel rounded-2xl relative min-h-[520px] xl:min-h-[760px] overflow-hidden flex flex-col border border-cyan-500/25">
+        <div class="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+          <div class="bg-slate-950/85 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-800 text-xs font-mono-tech pointer-events-auto">
+            <span class="text-slate-400">3D STACK:</span> <span class="text-cyan-300">your image → L1 → L2</span>
+          </div>
+          <button id="m9-btn-cam-reset" class="px-3 py-1.5 rounded-xl bg-slate-950/85 hover:bg-slate-800 text-xs font-medium text-slate-200 border border-slate-700 backdrop-blur-md pointer-events-auto cursor-pointer">⌖ Reset 3D View</button>
+        </div>
+        <div id="m9-three-container" class="w-full h-full flex-1 min-h-[500px] cursor-grab active:cursor-grabbing"></div>
+        <div class="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+          <div class="bg-slate-950/85 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-800 text-[10px] text-slate-400">
+            Click any plane to select it • amber cone = receptive field of your selected cell • drag to orbit
+          </div>
+        </div>
+      </section>
+    </div>
+
   </main>
 
   <script>
@@ -1449,6 +1588,23 @@ for each batch:<br/>
       m8: {
         input: { h: 32, w: 32, c: 3 },
         layers: []
+      },
+
+      // Module 9 State: Image Lab (your image through a transparent CNN)
+      m9: {
+        res: 48,
+        bank: 'classic',       // 'classic' | 'm1' | 'learned'
+        gray: null,            // Float32Array(res*res) current input tensor
+        maps: null,            // { c1, p1, c2, p2 } Float32Arrays per channel
+        nCh: 8,
+        selLayer: 'c1',
+        selChannel: 0,
+        selCell: null,         // { r, c }
+        uploadedOwn: false,    // true once student loads their own image/webcam
+        inspectCount: 0,
+        deepInspected: false,  // clicked a cell in c2/p2
+        camStream: null,
+        threeInit: false
       }
     };
 
@@ -3164,6 +3320,645 @@ for each batch:<br/>
     }
 
     // --------------------------------------------------------------------------
+    // MODULE 9 LOGIC & RENDERING (IMAGE LAB — YOUR IMAGE THROUGH THE NETWORK)
+    // --------------------------------------------------------------------------
+    const M9_CLASSIC = {
+      names: ['Vert Edge', 'Horiz Edge', 'Diag ╱', 'Diag ╲', 'Blob', 'Emboss', 'Outline', 'Blur'],
+      kernels: [
+        [1, 0, -1, 2, 0, -2, 1, 0, -1],
+        [1, 2, 1, 0, 0, 0, -1, -2, -1],
+        [0, 1, 2, -1, 0, 1, -2, -1, 0],
+        [2, 1, 0, 1, 0, -1, 0, -1, -2],
+        [0, -1, 0, -1, 4, -1, 0, -1, 0],
+        [-2, -1, 0, -1, 1, 1, 0, 1, 2],
+        [-1, -1, -1, -1, 8, -1, -1, -1, -1],
+        [0.11, 0.11, 0.11, 0.11, 0.12, 0.11, 0.11, 0.11, 0.11]
+      ]
+    };
+
+    // Layer-2 "combination" detectors: weighted channel mixes, spatially smoothed.
+    // Equivalent to a 3×3 conv whose kernel for input ch i is w_i × Gaussian.
+    const M9_COMBOS = [
+      { name: 'Corners',    w: { 0: 1.0, 1: 1.0 } },
+      { name: 'X-Junction', w: { 2: 1.0, 3: 1.0 } },
+      { name: 'All Edges',  w: { 0: 0.5, 1: 0.5, 2: 0.5, 3: 0.5 } },
+      { name: 'Blobs',      w: { 4: 1.3 } },
+      { name: 'Vert Lines', w: { 0: 1.5, 1: -0.8 } },
+      { name: 'Horiz Lines',w: { 1: 1.5, 0: -0.8 } },
+      { name: 'Texture',    w: { 6: 1.0, 4: 0.4 } },
+      { name: 'Smooth Mass',w: { 7: 1.4, 6: 0.3 } }
+    ];
+    const M9_GAUSS = [1/16, 2/16, 1/16, 2/16, 4/16, 2/16, 1/16, 2/16, 1/16];
+
+    // Receptive-field bookkeeping: cell (r,c) at a layer sees input rows
+    // [r·J − A … r·J + B] (same for columns). div = spatial downsample factor.
+    const M9_RF = {
+      c1: { J: 1, A: 1, B: 1, div: 1, label: 'Conv-1' },
+      p1: { J: 2, A: 1, B: 2, div: 2, label: 'Pool-1' },
+      c2: { J: 2, A: 3, B: 4, div: 2, label: 'Conv-2' },
+      p2: { J: 4, A: 3, B: 6, div: 4, label: 'Pool-2' }
+    };
+
+    function m9Bank() {
+      if (LAB.m9.bank === 'learned') {
+        const ks = [];
+        for (let f = 0; f < 4; f++) ks.push(Array.from(LAB.m7.W1.slice(f * 9, f * 9 + 9)));
+        return { names: ['Learned 1', 'Learned 2', 'Learned 3', 'Learned 4'], kernels: ks };
+      }
+      if (LAB.m9.bank === 'm1') {
+        const ks = M9_CLASSIC.kernels.map(k => [...k]);
+        ks[0] = [...LAB.m1.kernel];
+        const names = [...M9_CLASSIC.names];
+        names[0] = 'M1 Custom';
+        return { names, kernels: ks };
+      }
+      return { names: [...M9_CLASSIC.names], kernels: M9_CLASSIC.kernels.map(k => [...k]) };
+    }
+
+    function m9ConvSame(src, N, kernel) {
+      const out = new Float32Array(N * N);
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          let s = 0;
+          for (let kr = -1; kr <= 1; kr++) {
+            for (let kc = -1; kc <= 1; kc++) {
+              const rr = r + kr, cc = c + kc;
+              if (rr >= 0 && rr < N && cc >= 0 && cc < N) {
+                s += src[rr * N + cc] * kernel[(kr + 1) * 3 + (kc + 1)];
+              }
+            }
+          }
+          out[r * N + c] = s;
+        }
+      }
+      return out;
+    }
+
+    function m9Pool2(src, N) {
+      const h = N >> 1;
+      const out = new Float32Array(h * h);
+      for (let r = 0; r < h; r++) {
+        for (let c = 0; c < h; c++) {
+          out[r * h + c] = Math.max(
+            src[(2 * r) * N + 2 * c], src[(2 * r) * N + 2 * c + 1],
+            src[(2 * r + 1) * N + 2 * c], src[(2 * r + 1) * N + 2 * c + 1]
+          );
+        }
+      }
+      return out;
+    }
+
+    function m9Compute() {
+      const st = LAB.m9;
+      if (!st.gray) return;
+      const N = st.res;
+      const bank = m9Bank();
+      st.nCh = bank.kernels.length;
+      const c1 = [], p1 = [], c2 = [], p2 = [];
+
+      for (let ch = 0; ch < st.nCh; ch++) {
+        const conv = m9ConvSame(st.gray, N, bank.kernels[ch]);
+        for (let i = 0; i < conv.length; i++) conv[i] = Math.max(0, conv[i]); // ReLU
+        c1.push(conv);
+        p1.push(m9Pool2(conv, N));
+      }
+
+      const h = N >> 1;
+      for (let o = 0; o < st.nCh; o++) {
+        const combo = M9_COMBOS[o % M9_COMBOS.length];
+        const mix = new Float32Array(h * h);
+        for (const [iStr, wVal] of Object.entries(combo.w)) {
+          const i = parseInt(iStr, 10) % st.nCh;
+          const map = p1[i];
+          for (let px = 0; px < mix.length; px++) mix[px] += wVal * map[px];
+        }
+        const smoothed = m9ConvSame(mix, h, M9_GAUSS);
+        for (let i = 0; i < smoothed.length; i++) smoothed[i] = Math.max(0, smoothed[i]);
+        c2.push(smoothed);
+        p2.push(m9Pool2(smoothed, h));
+      }
+      st.maps = { c1, p1, c2, p2 };
+      st.bankNames = bank.names;
+      if (st.selChannel >= st.nCh) st.selChannel = 0;
+      if (st.selCell) {
+        const dim = m9LayerDim(st.selLayer);
+        if (st.selCell.r >= dim || st.selCell.c >= dim) st.selCell = null;
+      }
+    }
+
+    function m9LayerDim(layer) {
+      const N = LAB.m9.res;
+      return layer === 'c1' ? N : (layer === 'p2' ? N >> 2 : N >> 1);
+    }
+
+    function m9LayerName(layer, ch) {
+      const st = LAB.m9;
+      const base = M9_RF[layer].label;
+      const name = (layer === 'c1' || layer === 'p1')
+        ? (st.bankNames ? st.bankNames[ch] : `ch ${ch + 1}`)
+        : M9_COMBOS[ch % M9_COMBOS.length].name;
+      return `${base} · ${name}`;
+    }
+
+    // Render a feature map (or gray image) to an offscreen canvas
+    function m9MapToCanvas(map, dim, isGray) {
+      const cv = document.createElement('canvas');
+      cv.width = dim; cv.height = dim;
+      const ctx = cv.getContext('2d');
+      const img = ctx.createImageData(dim, dim);
+      let mx = 1e-6;
+      for (let i = 0; i < map.length; i++) if (map[i] > mx) mx = map[i];
+      for (let i = 0; i < map.length; i++) {
+        const t = Math.max(0, Math.min(1, map[i] / mx));
+        let r, g, b;
+        if (isGray) { r = g = b = Math.round(20 + t * 225); }
+        else {
+          r = Math.round(10 + 160 * t * t);
+          g = Math.round(20 + 205 * t);
+          b = Math.round(45 + 200 * Math.sqrt(t));
+        }
+        img.data[i * 4] = r; img.data[i * 4 + 1] = g; img.data[i * 4 + 2] = b; img.data[i * 4 + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      return cv;
+    }
+
+    // ---------- Image sources ----------
+    function m9EnsureSrc() {
+      if (!LAB.m9.srcFull) {
+        const cv = document.createElement('canvas');
+        cv.width = 256; cv.height = 256;
+        LAB.m9.srcFull = cv;
+      }
+      return LAB.m9.srcFull;
+    }
+
+    function m9LoadSample() {
+      const cv = m9EnsureSrc();
+      const ctx = cv.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 256, 256);
+      grad.addColorStop(0, '#303a50'); grad.addColorStop(1, '#10141f');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, 256, 256);
+      // bright circle
+      ctx.beginPath(); ctx.arc(176, 78, 42, 0, Math.PI * 2);
+      ctx.fillStyle = '#e8edf5'; ctx.fill();
+      ctx.beginPath(); ctx.arc(176, 78, 20, 0, Math.PI * 2);
+      ctx.fillStyle = '#1a2233'; ctx.fill();
+      // rectangle
+      ctx.fillStyle = '#c3ccdd'; ctx.fillRect(34, 140, 84, 76);
+      ctx.fillStyle = '#39445c'; ctx.fillRect(52, 158, 48, 40);
+      // thick diagonal
+      ctx.strokeStyle = '#dbe2ee'; ctx.lineWidth = 11;
+      ctx.beginPath(); ctx.moveTo(18, 110); ctx.lineTo(120, 16); ctx.stroke();
+      // thin cross lines
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(140, 200); ctx.lineTo(236, 200); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(188, 152); ctx.lineTo(188, 248); ctx.stroke();
+      LAB.m9.uploadedOwn = false;
+      m9Rasterize();
+    }
+
+    function m9LoadImageElement(imgEl, own) {
+      const cv = m9EnsureSrc();
+      const ctx = cv.getContext('2d');
+      const side = Math.min(imgEl.width || imgEl.videoWidth, imgEl.height || imgEl.videoHeight);
+      const sw = imgEl.width || imgEl.videoWidth, sh = imgEl.height || imgEl.videoHeight;
+      ctx.drawImage(imgEl, (sw - side) / 2, (sh - side) / 2, side, side, 0, 0, 256, 256);
+      LAB.m9.uploadedOwn = !!own;
+      m9Rasterize();
+    }
+
+    function m9Rasterize() {
+      const st = LAB.m9;
+      const N = st.res;
+      const tmp = document.createElement('canvas');
+      tmp.width = N; tmp.height = N;
+      const tctx = tmp.getContext('2d');
+      tctx.drawImage(m9EnsureSrc(), 0, 0, N, N);
+      const data = tctx.getImageData(0, 0, N, N).data;
+      const gray = new Float32Array(N * N);
+      for (let i = 0; i < N * N; i++) {
+        gray[i] = (0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2]) / 255;
+      }
+      st.gray = gray;
+      st.selCell = null;
+      m9Compute();
+      renderM9();
+      evaluateChallenges();
+    }
+
+    // ---------- 2D rendering ----------
+    function m9CurrentMap() {
+      const st = LAB.m9;
+      if (!st.maps) return null;
+      return st.maps[st.selLayer][st.selChannel];
+    }
+
+    function renderM9() {
+      const st = LAB.m9;
+      if (!st.gray) return;
+      const N = st.res;
+
+      // Original image + RF overlay
+      const orig = document.getElementById('m9-orig');
+      const octx = orig.getContext('2d');
+      octx.imageSmoothingEnabled = false;
+      octx.clearRect(0, 0, orig.width, orig.height);
+      const grayCv = m9MapToCanvas(st.gray, N, true);
+      octx.drawImage(grayCv, 0, 0, orig.width, orig.height);
+      document.getElementById('m9-orig-caption').textContent = `${N}×${N} = ${N * N} input neurons`;
+
+      const scale = orig.width / N;
+      if (st.selCell) {
+        const meta = M9_RF[st.selLayer];
+        const { r, c } = st.selCell;
+        const x0 = Math.max(0, c * meta.J - meta.A), x1 = Math.min(N - 1, c * meta.J + meta.B);
+        const y0 = Math.max(0, r * meta.J - meta.A), y1 = Math.min(N - 1, r * meta.J + meta.B);
+        octx.strokeStyle = '#fbbf24';
+        octx.lineWidth = 2.5;
+        octx.strokeRect(x0 * scale, y0 * scale, (x1 - x0 + 1) * scale, (y1 - y0 + 1) * scale);
+        octx.strokeStyle = 'rgba(251,191,36,0.35)';
+        octx.lineWidth = 7;
+        octx.strokeRect(x0 * scale, y0 * scale, (x1 - x0 + 1) * scale, (y1 - y0 + 1) * scale);
+
+        // RF patch zoom
+        const patch = document.getElementById('m9-patch');
+        const pctx = patch.getContext('2d');
+        pctx.imageSmoothingEnabled = false;
+        pctx.clearRect(0, 0, patch.width, patch.height);
+        pctx.drawImage(grayCv, x0, y0, x1 - x0 + 1, y1 - y0 + 1, 0, 0, patch.width, patch.height);
+        document.getElementById('m9-patch-caption').textContent = `pixels [${x0}–${x1}] × [${y0}–${y1}]`;
+
+        const mapVal = m9CurrentMap()[r * m9LayerDim(st.selLayer) + c];
+        document.getElementById('m9-rf-readout').textContent =
+          `${m9LayerName(st.selLayer, st.selChannel)} cell (${r},${c}) = ${mapVal.toFixed(2)} ← sees ${x1 - x0 + 1}×${y1 - y0 + 1} px of YOUR image`;
+      } else {
+        const patch = document.getElementById('m9-patch');
+        patch.getContext('2d').clearRect(0, 0, patch.width, patch.height);
+        document.getElementById('m9-patch-caption').textContent = '—';
+        document.getElementById('m9-rf-readout').textContent = 'click any feature-map cell →';
+      }
+
+      // Selected feature map
+      const dim = m9LayerDim(st.selLayer);
+      const sel = document.getElementById('m9-selmap');
+      const sctx = sel.getContext('2d');
+      sctx.imageSmoothingEnabled = false;
+      sctx.clearRect(0, 0, sel.width, sel.height);
+      sctx.drawImage(m9MapToCanvas(m9CurrentMap(), dim, false), 0, 0, sel.width, sel.height);
+      if (st.selCell) {
+        const cs = sel.width / dim;
+        sctx.strokeStyle = '#fbbf24';
+        sctx.lineWidth = 2;
+        sctx.strokeRect(st.selCell.c * cs, st.selCell.r * cs, cs, cs);
+      }
+      document.getElementById('m9-sel-caption').textContent =
+        `${m9LayerName(st.selLayer, st.selChannel)} — ${dim}×${dim} map · RF ${M9_RF[st.selLayer].A + M9_RF[st.selLayer].B + 1}×${M9_RF[st.selLayer].A + M9_RF[st.selLayer].B + 1} px · click cells to trace`;
+
+      // Thumbnails
+      const thumbRow = (elId, layer) => {
+        const wrap = document.getElementById(elId);
+        wrap.innerHTML = '';
+        const d = m9LayerDim(layer);
+        for (let ch = 0; ch < st.nCh; ch++) {
+          const btn = document.createElement('button');
+          const active = st.selLayer === layer && st.selChannel === ch;
+          btn.className = `rounded-lg overflow-hidden border-2 cursor-pointer transition ${active ? 'border-amber-400 scale-105' : 'border-slate-700 hover:border-cyan-400'}`;
+          btn.title = m9LayerName(layer, ch);
+          const cv = m9MapToCanvas(st.maps[layer][ch], d, false);
+          cv.style.width = '56px'; cv.style.height = '56px';
+          cv.style.imageRendering = 'pixelated';
+          cv.className = 'block';
+          btn.appendChild(cv);
+          const lbl = document.createElement('div');
+          lbl.className = `text-[8px] font-mono-tech text-center py-0.5 ${active ? 'text-amber-300 bg-slate-900' : 'text-slate-500 bg-slate-950'}`;
+          lbl.textContent = (layer === 'c1') ? (st.bankNames[ch] || '') : M9_COMBOS[ch % M9_COMBOS.length].name;
+          btn.appendChild(lbl);
+          btn.addEventListener('click', () => {
+            st.selLayer = layer;
+            st.selChannel = ch;
+            st.selCell = null;
+            m9SyncLayerBtns();
+            renderM9();
+          });
+          wrap.appendChild(btn);
+        }
+      };
+      thumbRow('m9-thumbs-l1', 'c1');
+      thumbRow('m9-thumbs-l2', 'c2');
+
+      if (LAB.m9.threeInit) m9Rebuild3D();
+    }
+
+    function m9SyncLayerBtns() {
+      document.querySelectorAll('.m9-layer-btn').forEach((b) => {
+        const active = b.dataset.m9Layer === LAB.m9.selLayer;
+        b.className = active
+          ? 'm9-layer-btn px-2.5 py-1.5 rounded-lg text-[10px] font-mono-tech font-bold bg-cyan-500/20 text-cyan-200 border border-cyan-400/50 cursor-pointer'
+          : 'm9-layer-btn px-2.5 py-1.5 rounded-lg text-[10px] font-mono-tech font-bold bg-slate-900 text-slate-400 border border-slate-700 cursor-pointer';
+      });
+    }
+
+    // ---------- 3D feature-map stack ----------
+    let m9Scene, m9Camera, m9Renderer, m9Controls, m9Group, m9Planes = [];
+
+    function m9InitThree() {
+      if (LAB.m9.threeInit) return;
+      const container = document.getElementById('m9-three-container');
+      if (!container || container.clientWidth === 0) return;
+      LAB.m9.threeInit = true;
+
+      m9Scene = new THREE.Scene();
+      m9Scene.fog = new THREE.FogExp2(0x0b1120, 0.016);
+      m9Camera = new THREE.PerspectiveCamera(44, container.clientWidth / container.clientHeight, 0.1, 150);
+      m9Camera.position.set(9.5, 9, 12.5);
+      m9Renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      m9Renderer.setSize(container.clientWidth, container.clientHeight);
+      m9Renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(m9Renderer.domElement);
+      m9Controls = new THREE.OrbitControls(m9Camera, m9Renderer.domElement);
+      m9Controls.enableDamping = true;
+      m9Controls.dampingFactor = 0.06;
+      m9Controls.target.set(0, 3.6, 0);
+      m9Scene.add(new THREE.AmbientLight(0xffffff, 0.95));
+      const floor = new THREE.GridHelper(26, 26, 0x1e293b, 0x0f172a);
+      floor.position.y = -0.7;
+      m9Scene.add(floor);
+      m9Group = new THREE.Group();
+      m9Scene.add(m9Group);
+
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      m9Renderer.domElement.addEventListener('pointerdown', (e) => {
+        const rect = m9Renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, m9Camera);
+        const hits = raycaster.intersectObjects(m9Planes, false);
+        if (hits.length > 0) {
+          const { layer, ch } = hits[0].object.userData;
+          if (layer) {
+            LAB.m9.selLayer = layer;
+            LAB.m9.selChannel = ch;
+            LAB.m9.selCell = null;
+            m9SyncLayerBtns();
+            renderM9();
+          }
+        }
+      });
+      m9Rebuild3D();
+    }
+
+    function m9PlaneLocal(px, py, dim, size) {
+      // map pixel coords (col px, row py) to local plane offsets
+      return {
+        x: ((px + 0.5) / dim) * size - size / 2,
+        z: ((py + 0.5) / dim) * size - size / 2
+      };
+    }
+
+    function m9Rebuild3D() {
+      if (!m9Group) return;
+      while (m9Group.children.length > 0) {
+        const child = m9Group.children[0];
+        m9Group.remove(child);
+        if (child.material) {
+          if (child.material.map) child.material.map.dispose();
+          child.material.dispose();
+        }
+        if (child.geometry) child.geometry.dispose();
+      }
+      m9Planes = [];
+      const st = LAB.m9;
+      if (!st.maps) return;
+
+      const decks = [
+        { layer: 'input', y: 0, size: 5.4 },
+        { layer: 'c1', y: 2.1, size: 2.3 },
+        { layer: 'p1', y: 4.0, size: 1.9 },
+        { layer: 'c2', y: 5.9, size: 1.9 },
+        { layer: 'p2', y: 7.7, size: 1.55 }
+      ];
+      const deckPos = {}; // layer -> array of {x, z, size, y}
+
+      decks.forEach((deck) => {
+        if (deck.layer === 'input') {
+          const tex = new THREE.CanvasTexture(m9MapToCanvas(st.gray, st.res, true));
+          tex.magFilter = THREE.NearestFilter;
+          const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent: true, opacity: 0.98 });
+          const mesh = new THREE.Mesh(new THREE.PlaneGeometry(deck.size, deck.size), mat);
+          mesh.rotation.x = -Math.PI / 2;
+          mesh.position.set(0, deck.y, 0);
+          mesh.userData = {};
+          m9Group.add(mesh);
+          deckPos.input = [{ x: 0, z: 0, size: deck.size, y: deck.y }];
+          return;
+        }
+        const d = m9LayerDim(deck.layer);
+        deckPos[deck.layer] = [];
+        const cols = Math.min(4, st.nCh);
+        for (let ch = 0; ch < st.nCh; ch++) {
+          const col = ch % cols, row = Math.floor(ch / cols);
+          const x = (col - (cols - 1) / 2) * (deck.size + 0.35);
+          const z = (row - (Math.ceil(st.nCh / cols) - 1) / 2) * (deck.size + 0.35);
+          const isSel = st.selLayer === deck.layer && st.selChannel === ch;
+          const tex = new THREE.CanvasTexture(m9MapToCanvas(st.maps[deck.layer][ch], d, false));
+          tex.magFilter = THREE.NearestFilter;
+          const mat = new THREE.MeshBasicMaterial({
+            map: tex, side: THREE.DoubleSide, transparent: true,
+            opacity: isSel ? 1.0 : 0.62
+          });
+          const mesh = new THREE.Mesh(new THREE.PlaneGeometry(deck.size, deck.size), mat);
+          mesh.rotation.x = -Math.PI / 2;
+          mesh.position.set(x, deck.y, z);
+          mesh.userData = { layer: deck.layer, ch };
+          m9Group.add(mesh);
+          m9Planes.push(mesh);
+          deckPos[deck.layer].push({ x, z, size: deck.size, y: deck.y });
+
+          if (isSel) {
+            const frame = new THREE.LineSegments(
+              new THREE.EdgesGeometry(new THREE.PlaneGeometry(deck.size + 0.1, deck.size + 0.1)),
+              new THREE.LineBasicMaterial({ color: 0xfbbf24 })
+            );
+            frame.rotation.x = -Math.PI / 2;
+            frame.position.set(x, deck.y + 0.02, z);
+            m9Group.add(frame);
+          }
+        }
+      });
+
+      // Receptive-field cone: selected cell → rect on the input plane
+      if (st.selCell && st.selLayer !== 'input') {
+        const meta = M9_RF[st.selLayer];
+        const dim = m9LayerDim(st.selLayer);
+        const pos = deckPos[st.selLayer][st.selChannel];
+        const inPos = deckPos.input[0];
+        const N = st.res;
+        const { r, c } = st.selCell;
+        const local = m9PlaneLocal(c, r, dim, pos.size);
+        const top = new THREE.Vector3(pos.x + local.x, pos.y, pos.z + local.z);
+        const x0 = Math.max(0, c * meta.J - meta.A), x1 = Math.min(N - 1, c * meta.J + meta.B);
+        const y0 = Math.max(0, r * meta.J - meta.A), y1 = Math.min(N - 1, r * meta.J + meta.B);
+        const corners = [[x0, y0], [x1 + 1, y0], [x1 + 1, y1 + 1], [x0, y1 + 1]].map(([px, py]) => {
+          const l = m9PlaneLocal(px - 0.5, py - 0.5, N, inPos.size);
+          return new THREE.Vector3(inPos.x + l.x, inPos.y + 0.03, inPos.z + l.z);
+        });
+        const lineMat = new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.85 });
+        corners.forEach((corner) => {
+          const geo = new THREE.BufferGeometry().setFromPoints([top, corner]);
+          m9Group.add(new THREE.Line(geo, lineMat));
+        });
+        const rectGeo = new THREE.BufferGeometry().setFromPoints([...corners, corners[0]]);
+        m9Group.add(new THREE.Line(rectGeo, lineMat));
+      }
+    }
+
+    function m9HandleResize() {
+      if (!LAB.m9.threeInit || !m9Renderer || !m9Camera) return;
+      const container = document.getElementById('m9-three-container');
+      const w = container.clientWidth, h = container.clientHeight;
+      if (w > 0 && h > 0) {
+        m9Camera.aspect = w / h;
+        m9Camera.updateProjectionMatrix();
+        m9Renderer.setSize(w, h);
+      }
+    }
+    window.addEventListener('resize', m9HandleResize);
+
+    // ---------- Module 9 event wiring ----------
+    function m9Wire() {
+      const dz = document.getElementById('m9-dropzone');
+      const fileInput = document.getElementById('m9-file');
+      dz.addEventListener('click', () => fileInput.click());
+      dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('border-cyan-300'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('border-cyan-300'));
+      dz.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dz.classList.remove('border-cyan-300');
+        const file = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) m9ReadFile(file);
+      });
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) m9ReadFile(e.target.files[0]);
+      });
+
+      function m9ReadFile(file) {
+        if (!file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => m9LoadImageElement(img, true);
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      // Webcam
+      const video = document.getElementById('m9-video');
+      const btnCam = document.getElementById('m9-btn-cam');
+      const btnCap = document.getElementById('m9-btn-capture');
+      btnCam.addEventListener('click', async () => {
+        const st = LAB.m9;
+        if (st.camStream) { m9StopCam(); return; }
+        try {
+          st.camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 480, height: 480 } });
+          video.srcObject = st.camStream;
+          video.classList.remove('hidden');
+          btnCap.classList.remove('hidden');
+          btnCap.className = 'flex-1 py-2 rounded-xl text-xs font-bold bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/50 cursor-pointer';
+          btnCam.textContent = '✕ Stop';
+        } catch (err) {
+          document.getElementById('m9-rf-readout').textContent = 'webcam unavailable — use upload instead';
+        }
+      });
+      btnCap.addEventListener('click', () => {
+        if (!LAB.m9.camStream) return;
+        m9LoadImageElement(video, true);
+        m9StopCam();
+      });
+      function m9StopCam() {
+        const st = LAB.m9;
+        if (st.camStream) st.camStream.getTracks().forEach(t => t.stop());
+        st.camStream = null;
+        video.classList.add('hidden');
+        btnCap.classList.add('hidden');
+        btnCam.textContent = '📷 Webcam';
+      }
+
+      document.getElementById('m9-btn-sample').addEventListener('click', m9LoadSample);
+
+      // Resolution
+      document.querySelectorAll('.m9-res-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          LAB.m9.res = parseInt(btn.dataset.m9Res, 10);
+          document.querySelectorAll('.m9-res-btn').forEach(b => {
+            b.className = 'm9-res-btn py-1.5 rounded-lg text-[11px] font-mono-tech font-bold bg-slate-900 text-slate-400 border border-slate-700 cursor-pointer';
+          });
+          btn.className = 'm9-res-btn py-1.5 rounded-lg text-[11px] font-mono-tech font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/50 cursor-pointer';
+          m9Rasterize();
+        });
+      });
+
+      // Kernel bank
+      document.querySelectorAll('.m9-bank-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          LAB.m9.bank = btn.dataset.m9Bank;
+          document.querySelectorAll('.m9-bank-btn').forEach(b => {
+            b.className = 'm9-bank-btn px-2.5 py-1.5 rounded-lg text-left text-[11px] font-medium bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700 cursor-pointer';
+          });
+          btn.className = 'm9-bank-btn px-2.5 py-1.5 rounded-lg text-left text-[11px] font-medium bg-amber-500/20 text-amber-100 border border-amber-400/50 cursor-pointer';
+          LAB.m9.selChannel = 0;
+          LAB.m9.selCell = null;
+          m9Compute();
+          renderM9();
+        });
+      });
+
+      // Layer buttons
+      document.querySelectorAll('.m9-layer-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          LAB.m9.selLayer = btn.dataset.m9Layer;
+          LAB.m9.selCell = null;
+          m9SyncLayerBtns();
+          renderM9();
+        });
+      });
+
+      // Feature-map cell picking
+      const sel = document.getElementById('m9-selmap');
+      const cellFromEvent = (e) => {
+        const rect = sel.getBoundingClientRect();
+        const dim = m9LayerDim(LAB.m9.selLayer);
+        const c = Math.floor(((e.clientX - rect.left) / rect.width) * dim);
+        const r = Math.floor(((e.clientY - rect.top) / rect.height) * dim);
+        return { r: Math.max(0, Math.min(dim - 1, r)), c: Math.max(0, Math.min(dim - 1, c)) };
+      };
+      sel.addEventListener('click', (e) => {
+        const st = LAB.m9;
+        st.selCell = cellFromEvent(e);
+        st.inspectCount++;
+        if (st.selLayer === 'c2' || st.selLayer === 'p2') st.deepInspected = true;
+        renderM9();
+        evaluateChallenges();
+      });
+      sel.addEventListener('mousemove', (e) => {
+        const st = LAB.m9;
+        if (!st.maps) return;
+        const { r, c } = cellFromEvent(e);
+        const v = st.maps[st.selLayer][st.selChannel][r * m9LayerDim(st.selLayer) + c];
+        document.getElementById('m9-cell-readout').textContent = `cell (${r},${c}) activation = ${v.toFixed(3)}`;
+      });
+
+      document.getElementById('m9-btn-cam-reset').addEventListener('click', () => {
+        if (m9Camera && m9Controls) {
+          m9Camera.position.set(9.5, 9, 12.5);
+          m9Controls.target.set(0, 3.6, 0);
+        }
+      });
+    }
+
+    // --------------------------------------------------------------------------
     // GUIDED STUDENT LAB CHALLENGES ENGINE
     // --------------------------------------------------------------------------
     const CHALLENGES = [
@@ -3232,16 +4027,36 @@ for each batch:<br/>
           return !!(a && a.valid && a.convCount >= 3 && a.downsamples >= 2 &&
                     a.usesGAP && a.endsWithDense && a.totalP > 0 && a.totalP < 100000);
         }
+      },
+      {
+        id: 'c9',
+        module: 9,
+        title: '9. Feed It YOUR Image',
+        desc: 'In Module 9, upload your own photo (or webcam capture) — not the sample — and click at least 3 activation cells to trace their receptive fields on your image.',
+        check: () => LAB.m9.uploadedOwn && LAB.m9.inspectCount >= 3
+      },
+      {
+        id: 'c10',
+        module: 9,
+        title: '10. Deep Cells See More',
+        desc: 'In Module 9, switch to the Conv-2 or Pool-2 layer and inspect a cell. Compare its big receptive-field rectangle to Conv-1\'s tiny 3×3 — hierarchy made visible.',
+        check: () => LAB.m9.deepInspected
       }
     ];
+
+    // Mastery persistence: once a challenge is solved it stays solved (localStorage)
+    let SOLVED = {};
+    try { SOLVED = JSON.parse(localStorage.getItem('cnnlab-solved') || '{}'); } catch (e) { SOLVED = {}; }
 
     function evaluateChallenges() {
       const grid = document.getElementById('challenges-grid');
       grid.innerHTML = '';
       let completedCount = 0;
 
+      let newlySolved = false;
       CHALLENGES.forEach((ch) => {
-        const passed = ch.check();
+        const passed = ch.check() || !!SOLVED[ch.id];
+        if (passed && !SOLVED[ch.id]) { SOLVED[ch.id] = true; newlySolved = true; }
         if (passed) completedCount++;
 
         const card = document.createElement('div');
@@ -3272,6 +4087,9 @@ for each batch:<br/>
         grid.appendChild(card);
       });
 
+      if (newlySolved) {
+        try { localStorage.setItem('cnnlab-solved', JSON.stringify(SOLVED)); } catch (e) { /* private mode */ }
+      }
       document.getElementById('challenge-progress-badge').textContent = `${completedCount}/${CHALLENGES.length}`;
     }
 
@@ -3304,6 +4122,13 @@ for each batch:<br/>
       if (modNum === 6) renderM6();
       if (modNum === 7) renderM7();
       if (modNum === 8) renderM8();
+      if (modNum === 9) {
+        setTimeout(() => {
+          m9InitThree();
+          m9HandleResize();
+          renderM9();
+        }, 30);
+      }
       evaluateChallenges();
     }
 
@@ -3754,6 +4579,12 @@ for each batch:<br/>
           evaluateChallenges();
         }
       }
+
+      // Module 9 Three.js Render
+      if (LAB.activeModule === 9 && LAB.m9.threeInit && m9Renderer && m9Scene && m9Camera) {
+        m9Controls.update();
+        m9Renderer.render(m9Scene, m9Camera);
+      }
     }
 
     // Boot Application on Window Load
@@ -3763,6 +4594,8 @@ for each batch:<br/>
       initM4Grid();
       m7GenData();
       m7InitWeights();
+      m9Wire();
+      m9LoadSample();
       renderM1();
       renderM2();
       renderM3();
