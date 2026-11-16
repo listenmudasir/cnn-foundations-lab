@@ -221,58 +221,85 @@
     <!-- MODULE 1: SLIDING WINDOW & KERNEL CONVOLUTION (DOT PRODUCT MECHANICS) -->
     <!-- ===================================================================== -->
     <!-- ===================================================================== -->
-    <!-- HOME: LIVE FORWARD-PASS DEMO — image in, real prediction out          -->
+    <!-- HOME: LIVE CHARACTER RECOGNITION — draw/type/upload, real prediction   -->
     <!-- ===================================================================== -->
     <div id="view-mod-0" class="module-view flex flex-col gap-6 pb-4">
 
       <!-- Title -->
       <div class="max-w-3xl">
-        <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Watch a CNN recognize an image</h2>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Watch a CNN read what you give it</h2>
         <p class="text-sm text-slate-300 mt-2 leading-relaxed">
-          Draw a shape, pick a sample, or upload a picture. It travels through a real convolutional network — trained right here in your browser — and you can open up every stage along the way.
+          Scribble a character, type one, or drop in any image. It runs through a real convolutional network — trained right here in your browser, on letters the browser draws for itself — and you can open up every stage along the way.
         </p>
         <div id="m0-model-status" class="mt-3 inline-flex items-center gap-2 text-xs text-slate-400 bg-slate-900/60 border border-slate-700/70 rounded-lg px-3 py-1.5">
           <span class="w-2 h-2 rounded-full bg-slate-500 inline-block" id="m0-status-dot"></span>
-          <span id="m0-status-text">Preparing the network…</span>
+          <span id="m0-status-text">Starting up…</span>
+        </div>
+        <div id="m0-progress" class="hidden mt-2 h-1.5 w-full max-w-md rounded-full bg-slate-800 overflow-hidden">
+          <div id="m0-progress-bar" class="h-full bg-cyan-400 transition-all duration-200" style="width:0%"></div>
         </div>
       </div>
 
-      <!-- MAIN EXPERIMENT -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
         <!-- INPUT -->
         <section class="lg:col-span-3 calm-card p-5 flex flex-col gap-4" aria-labelledby="m0-input-heading">
           <div>
-            <h3 id="m0-input-heading" class="text-sm font-semibold text-white">1. The input image</h3>
-            <p class="text-xs text-slate-400 mt-1">Draw with your mouse, or use the keyboard: arrow keys move, Space paints.</p>
+            <h3 id="m0-input-heading" class="text-sm font-semibold text-white">1. Give it something to read</h3>
+            <p class="text-xs text-slate-400 mt-1">Draw big and roughly centred — just like writing on paper.</p>
           </div>
 
-          <div class="flex flex-col items-center gap-2">
-            <canvas id="m0-input-canvas" width="240" height="240" tabindex="0" role="img"
-              aria-label="Editable 8 by 8 grayscale input image. Use arrow keys to move the cursor and Space to paint."
-              class="rounded-xl border border-slate-600 bg-slate-950 cursor-crosshair touch-none"></canvas>
-            <p class="text-xs text-slate-400 font-mono-tech" id="m0-input-shape">8 × 8 × 1 &nbsp;·&nbsp; 64 values</p>
-          </div>
-
-          <div>
-            <p class="text-xs text-slate-400 mb-1.5">Sample inputs this network was trained on</p>
-            <div class="grid grid-cols-3 gap-1.5" id="m0-samples"></div>
-          </div>
+          <canvas id="m0-draw-canvas" width="240" height="240"
+            class="rounded-xl border border-slate-600 bg-black cursor-crosshair touch-none w-full max-w-[240px] mx-auto"
+            aria-label="Drawing area. Draw a character with the mouse or your finger."></canvas>
 
           <div class="grid grid-cols-2 gap-1.5">
             <button id="m0-btn-clear" class="py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer">Clear</button>
-            <button id="m0-btn-upload" class="py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer">Upload image…</button>
-            <input id="m0-file" type="file" accept="image/*" class="hidden" />
+            <button id="m0-btn-random" class="py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer">Random test glyph</button>
           </div>
-          <p class="text-[11px] text-slate-500 leading-relaxed">Images stay on your device — everything runs locally in this page.</p>
+
+          <!-- type a character -->
+          <div class="border-t border-slate-800 pt-3">
+            <label for="m0-type-input" class="text-xs text-slate-400 block mb-1.5">Or type any character</label>
+            <div class="flex gap-1.5">
+              <input id="m0-type-input" type="text" maxlength="2" placeholder="e.g. 7"
+                class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white font-mono-tech text-sm focus:outline-none focus:border-cyan-400" />
+              <button id="m0-btn-type" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 cursor-pointer">Render</button>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">Rendered in a random font, like its training data.</p>
+          </div>
+
+          <!-- upload -->
+          <div class="border-t border-slate-800 pt-3">
+            <div id="m0-dropzone" class="border border-dashed border-slate-600 rounded-xl p-3 text-center transition">
+              <p class="text-xs text-slate-300">Or drop in any image</p>
+              <button id="m0-btn-upload" class="mt-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 cursor-pointer">Choose a file…</button>
+              <input id="m0-file" type="file" accept="image/*" class="hidden" />
+              <p class="text-[10px] text-slate-500 mt-1.5">PNG, JPEG, GIF, WebP, BMP, SVG — any size. Stays on your device.</p>
+            </div>
+            <p id="m0-upload-error" class="hidden text-[11px] text-rose-300 mt-1.5"></p>
+          </div>
+
+          <!-- what the net sees -->
+          <div class="border-t border-slate-800 pt-3 flex items-start gap-3 justify-center">
+            <div id="m0-original-wrap" class="hidden flex-col items-center gap-1">
+              <p class="text-[10px] font-medium text-slate-400">Your image</p>
+              <canvas id="m0-original" width="72" height="72" class="rounded-lg border border-slate-700 bg-slate-950"></canvas>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+              <p class="text-[10px] font-medium text-slate-400">What the network sees</p>
+              <canvas id="m0-seen" width="96" height="96" class="rounded-lg border border-cyan-500/40 bg-slate-950"></canvas>
+              <p id="m0-seen-note" class="text-[10px] text-slate-500 text-center max-w-[120px]">cropped, scaled and centred</p>
+            </div>
+          </div>
         </section>
 
-        <!-- PIPELINE + STAGE INSPECTOR -->
+        <!-- PIPELINE -->
         <section class="lg:col-span-6 calm-card p-5 flex flex-col gap-4" aria-labelledby="m0-flow-heading">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 id="m0-flow-heading" class="text-sm font-semibold text-white">2. The journey through the network</h3>
-              <p class="text-xs text-slate-400 mt-1">Select any stage to see what goes in and what comes out.</p>
+              <p class="text-xs text-slate-400 mt-1">Pick any stage to see what goes in and what comes out.</p>
             </div>
             <div class="flex items-center gap-1.5">
               <button id="m0-btn-prev" aria-label="Previous stage" class="w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer">◀</button>
@@ -281,36 +308,30 @@
             </div>
           </div>
 
-          <!-- Stage strip -->
           <div id="m0-stages" role="tablist" aria-label="Network stages" class="flex flex-wrap items-center gap-1"></div>
 
           <div class="flex items-center gap-2 text-xs text-slate-400">
             <label for="m0-speed">Speed</label>
-            <input id="m0-speed" type="range" min="1" max="5" value="2" class="w-24" aria-label="Animation speed" />
-            <button id="m0-btn-reset" class="ml-auto px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs text-slate-300 border border-slate-700 cursor-pointer">Reset</button>
+            <input id="m0-speed" type="range" min="1" max="5" value="2" class="w-20" aria-label="Animation speed" />
           </div>
 
-          <!-- Stage detail -->
           <div class="border-t border-slate-800 pt-4 flex flex-col gap-3">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
               <h4 id="m0-stage-title" class="text-base font-semibold text-cyan-200">Input</h4>
               <p class="text-xs font-mono-tech text-slate-400">
-                <span id="m0-shape-in">—</span> <span class="text-slate-600">→</span> <span id="m0-shape-out" class="text-emerald-300">8 × 8 × 1</span>
+                <span id="m0-shape-in">—</span> <span class="text-slate-600">→</span> <span id="m0-shape-out" class="text-emerald-300">20 × 20 × 1</span>
               </p>
             </div>
-            <p id="m0-stage-desc" class="text-sm text-slate-300 leading-relaxed">The grayscale image, as a grid of numbers between 0 and 1.</p>
+            <p id="m0-stage-desc" class="text-sm text-slate-300 leading-relaxed"></p>
+            <div id="m0-stage-visual" class="flex flex-wrap items-start gap-5 justify-center py-2"></div>
+            <div id="m0-channel-nav" class="hidden"></div>
 
-            <div id="m0-stage-visual" class="flex flex-wrap items-start gap-4 justify-center py-2"></div>
-
-            <div id="m0-channel-nav" class="hidden items-center justify-center gap-2 text-xs"></div>
-
-            <!-- Progressive disclosure -->
             <details id="m0-details" class="bg-slate-950/60 rounded-xl border border-slate-800">
               <summary class="cursor-pointer select-none px-3 py-2 text-xs font-semibold text-slate-300 hover:text-white">Inspect details</summary>
               <div class="px-3 pb-3 pt-1 flex flex-col gap-2 text-xs text-slate-300">
-                <div id="m0-detail-formula" class="font-mono-tech text-[11px] bg-slate-900/80 rounded-lg p-2.5 border border-slate-800 leading-relaxed"></div>
+                <div id="m0-detail-formula" class="font-mono-tech text-[11px] bg-slate-900/80 rounded-lg p-2.5 border border-slate-800 leading-relaxed whitespace-pre-wrap"></div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="m0-detail-stats"></div>
-                <div id="m0-detail-values" class="font-mono-tech text-[10px] bg-slate-900/80 rounded-lg p-2.5 border border-slate-800 overflow-x-auto"></div>
+                <div id="m0-detail-values" class="font-mono-tech text-[10px] bg-slate-900/80 rounded-lg p-2.5 border border-slate-800 overflow-x-auto whitespace-pre"></div>
               </div>
             </details>
           </div>
@@ -319,23 +340,40 @@
         <!-- PREDICTION -->
         <section class="lg:col-span-3 calm-card p-5 flex flex-col gap-4" aria-labelledby="m0-pred-heading">
           <div>
-            <h3 id="m0-pred-heading" class="text-sm font-semibold text-white">3. The prediction</h3>
-            <p class="text-xs text-slate-400 mt-1">Softmax turns the three final scores into probabilities that add up to 1.</p>
+            <h3 id="m0-pred-heading" class="text-sm font-semibold text-white">3. The answer</h3>
+            <p class="text-xs text-slate-400 mt-1">Softmax turns the final scores into probabilities adding to 1.</p>
           </div>
 
-          <div id="m0-pred-banner" class="rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-2.5">
-            <p class="text-[11px] text-slate-400">Most likely</p>
-            <p id="m0-pred-top" class="text-lg font-semibold text-white">—</p>
+          <div class="rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-3 text-center">
+            <p id="m0-pred-top" class="text-3xl font-bold text-slate-600">—</p>
+            <p id="m0-pred-sub" class="text-[11px] text-slate-400 mt-0.5">draw, type or upload something</p>
           </div>
 
-          <div id="m0-probs" class="flex flex-col gap-2.5" aria-live="polite"></div>
-
+          <div id="m0-probs" class="flex flex-col gap-2" aria-live="polite"></div>
           <div id="m0-domain-note" class="hidden text-[11px] leading-relaxed rounded-lg border px-3 py-2"></div>
 
-          <div class="mt-auto pt-3 border-t border-slate-800">
-            <p class="text-[11px] text-slate-400 leading-relaxed">
-              This network only ever learned three shapes. Probabilities describe what the model computed — not what the picture truly is.
-            </p>
+          <!-- training controls -->
+          <div class="border-t border-slate-800 pt-3 flex flex-col gap-2">
+            <p class="text-xs font-medium text-slate-300">What it has learned</p>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="bg-slate-950/80 rounded-lg p-2 border border-slate-800 text-center">
+                <p class="text-[10px] text-slate-500">Epochs</p>
+                <p id="m0-epoch-readout" class="font-mono-tech text-sm text-white">0</p>
+              </div>
+              <div class="bg-slate-950/80 rounded-lg p-2 border border-slate-800 text-center">
+                <p class="text-[10px] text-slate-500">Test accuracy</p>
+                <p id="m0-acc-readout" class="font-mono-tech text-sm text-emerald-300">—</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button data-m0-set="digits" class="m0-set-btn py-1.5 px-2 rounded-lg text-[11px] font-medium bg-cyan-500/20 text-cyan-100 border border-cyan-400/50 cursor-pointer">Digits 0–9</button>
+              <button data-m0-set="letters" class="m0-set-btn py-1.5 px-2 rounded-lg text-[11px] font-medium bg-slate-900 text-slate-400 border border-slate-700 cursor-pointer">Letters A–Z</button>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="m0-btn-more" class="py-1.5 rounded-lg text-[11px] font-medium bg-slate-900 hover:bg-slate-800 text-emerald-300 border border-slate-700 cursor-pointer">Train 12 more</button>
+              <button id="m0-btn-retrain" class="py-1.5 rounded-lg text-[11px] font-medium bg-slate-900 hover:bg-slate-800 text-rose-300 border border-slate-700 cursor-pointer">Reset &amp; retrain</button>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-relaxed">It learns from glyphs your own browser renders in many fonts, so there is no dataset to download and nothing is precomputed.</p>
           </div>
         </section>
       </div>
@@ -345,7 +383,7 @@
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 id="m0-filters-heading" class="text-sm font-semibold text-white">Filters in the first convolution layer</h3>
-            <p class="text-xs text-slate-400 mt-1">These four 3×3 weight grids were learned by gradient descent. Pick one to see what it responds to in your image.</p>
+            <p class="text-xs text-slate-400 mt-1">Six 3×3 weight grids, shaped by gradient descent. Pick one to see what it reacts to in your input.</p>
           </div>
           <a href="#" id="m0-link-sandbox" class="text-xs text-cyan-300 hover:text-cyan-200 underline">Want to edit kernel values? Open the sandbox →</a>
         </div>
@@ -363,11 +401,11 @@
             <div class="flex flex-col items-center gap-1.5">
               <p class="text-xs font-medium text-slate-300">Response map (after ReLU)</p>
               <canvas id="m0-filter-response" width="150" height="150" class="rounded-lg border border-slate-600 bg-slate-950"></canvas>
-              <p class="text-[11px] text-slate-500 font-mono-tech">6 × 6</p>
+              <p class="text-[11px] text-slate-500 font-mono-tech">20 × 20</p>
             </div>
             <div class="flex flex-col items-center gap-1.5">
-              <p class="text-xs font-medium text-slate-300">Strongest match in your image</p>
-              <canvas id="m0-filter-patch" width="150" height="150" class="rounded-lg border border-amber-500/50 bg-slate-950"></canvas>
+              <p class="text-xs font-medium text-slate-300">Strongest match</p>
+              <canvas id="m0-filter-patch" width="120" height="120" class="rounded-lg border border-amber-500/50 bg-slate-950"></canvas>
               <p id="m0-filter-patch-caption" class="text-[11px] text-slate-500 font-mono-tech">—</p>
             </div>
           </div>
@@ -1796,23 +1834,38 @@ for each batch:<br/>
         layers: []
       },
 
-      // Home State: Live forward-pass demo (uses the Module 7 trained weights)
+      // Home State: live character recognition demo (its own network, trained
+      // in-page on browser-rendered glyphs — independent of Module 7's model)
       m0: {
-        gray: new Float32Array(64),
-        stage: 0,            // 0..6 along the pipeline
-        channel: 0,          // selected feature-map channel
-        filter: 0,           // selected filter in the Filters section
-        cursor: { r: 3, c: 3 },
+        setKey: 'digits',
+        chars: '0123456789'.split(''),
+        gray: new Float32Array(24 * 24),
+        source: 'draw',      // 'draw' | 'typed' | 'upload' | 'sample'
+        empty: true,
+        inverted: false,
+        coverage: 0,
+        trueLabel: null,
+        stage: 0,
+        channel: 0,
+        filter: 0,
         playing: false,
         speed: 2,
         lastTick: 0,
-        outOfDomain: false,  // true when the input is an uploaded photo
-        ready: false,        // model finished training
-        failed: false,
-        // The demo keeps its own trained copy of the weights, so Module 7 still
-        // starts from scratch for the student rather than arriving pre-solved.
         net: null,
-        acc: 0
+        ws: null,
+        train: [],
+        test: [],
+        order: [],
+        cursor: 0,
+        epoch: 0,
+        targetEpochs: 0,
+        testAcc: 0,
+        training: false,
+        building: false,
+        pumping: false,
+        lastRender: 0,
+        ready: false,
+        failed: false
       },
 
       // Module 9 State: Image Lab (your image through a transparent CNN)
@@ -3545,110 +3598,689 @@ for each batch:<br/>
     }
 
     // --------------------------------------------------------------------------
-    // HOME: LIVE FORWARD-PASS DEMO
-    // Runs the SAME network that Module 7 trains (LAB.m7 weights). Every number
-    // shown on the home screen comes from this one forward pass — nothing is
-    // pre-recorded, and nothing is faked when the model is unavailable.
+    // HOME: LIVE CHARACTER RECOGNITION DEMO
+    // A real 2-block CNN (24x24 -> Conv6 -> Pool -> Conv12 -> Pool -> Dense) that
+    // is trained in the page on glyphs the browser rasterises itself, so it works
+    // offline and can genuinely read digits, letters, drawings and uploads.
+    // Every number shown comes from one real forward pass; nothing is canned.
     // --------------------------------------------------------------------------
-
-    // Full forward pass keeping each stage separate (Module 7's version fuses
-    // conv+ReLU for speed; here we need them apart so students can see both).
-    function m0Forward(g) {
-      const st = LAB.m0.net;
-      if (!st) return null;
-      const convRaw = [], convRelu = [], pool = [], arg = [];
-      for (let f = 0; f < 4; f++) {
-        const raw = new Float32Array(36);
-        const rel = new Float32Array(36);
-        for (let r = 0; r < 6; r++) {
-          for (let c = 0; c < 6; c++) {
-            let s = st.b1[f];
-            for (let kr = 0; kr < 3; kr++) {
-              for (let kc = 0; kc < 3; kc++) {
-                s += g[(r + kr) * 8 + (c + kc)] * st.W1[f * 9 + kr * 3 + kc];
-              }
-            }
-            raw[r * 6 + c] = s;
-            rel[r * 6 + c] = s > 0 ? s : 0;
-          }
-        }
-        convRaw.push(raw);
-        convRelu.push(rel);
-        const p = new Float32Array(9);
-        const a = new Int16Array(9);
-        for (let pr = 0; pr < 3; pr++) {
-          for (let pc = 0; pc < 3; pc++) {
-            let best = -Infinity, bi = 0;
-            for (let dr = 0; dr < 2; dr++) {
-              for (let dc = 0; dc < 2; dc++) {
-                const idx = (pr * 2 + dr) * 6 + (pc * 2 + dc);
-                if (rel[idx] > best) { best = rel[idx]; bi = idx; }
-              }
-            }
-            p[pr * 3 + pc] = best;
-            a[pr * 3 + pc] = bi;
-          }
-        }
-        pool.push(p);
-        arg.push(a);
+    const M0_RES = 20;        // network input size
+    const M0_BOX = 15;        // ink is scaled to fit this box, then centred
+    const M0_SETS = {
+      digits: {
+        label: 'Digits 0–9',
+        chars: '0123456789'.split(''),
+        perTrain: 40, perTest: 14, epochs: 22
+      },
+      letters: {
+        label: 'Letters A–Z',
+        chars: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),
+        perTrain: 20, perTest: 8, epochs: 26
       }
-      const flat = new Float32Array(36);
-      for (let f = 0; f < 4; f++) for (let i = 0; i < 9; i++) flat[f * 9 + i] = pool[f][i];
-      const logits = [0, 0, 0];
-      for (let k = 0; k < 3; k++) {
-        let s = st.b2[k];
-        for (let j = 0; j < 36; j++) s += st.W2[k * 36 + j] * flat[j];
-        logits[k] = s;
-      }
-      // Numerically stable softmax: subtract the largest logit first
-      const mx = Math.max(...logits);
-      const exps = logits.map(v => Math.exp(v - mx));
-      const sumE = exps[0] + exps[1] + exps[2];
-      const probs = exps.map(v => v / sumE);
-      return { convRaw, convRelu, pool, arg, flat, logits, probs };
-    }
-
-    const M0_STAGES = [
-      {
-        key: 'input', name: 'Input', shapeIn: '—', shapeOut: '8 × 8 × 1', params: 0, acts: 64,
-        desc: 'The picture as plain numbers: 64 brightness values between 0 (black) and 1 (white).',
-        formula: 'Shapes are written as height × width × channels.\nThis image is 8 × 8 with 1 channel (grayscale) = 64 values.'
-      },
-      {
-        key: 'conv', name: 'Convolution', shapeIn: '8 × 8 × 1', shapeOut: '6 × 6 × 4', params: 40, acts: 144,
-        desc: 'Four small 3×3 filters slide across the image. Each one reports how strongly its pattern appears at every position.',
-        formula: 'out = floor((in + 2·padding − dilation·(kernel − 1) − 1) / stride + 1)\n     = floor((8 + 2·0 − 1·(3 − 1) − 1) / 1 + 1) = 6\nParameters = (3·3·1 + 1) × 4 filters = 40'
-      },
-      {
-        key: 'relu', name: 'ReLU', shapeIn: '6 × 6 × 4', shapeOut: '6 × 6 × 4', params: 0, acts: 144,
-        desc: 'Every negative number becomes 0. This is what lets the network build up non-linear shapes instead of one big linear formula.',
-        formula: 'f(x) = max(0, x), applied to each value independently.\nShape is unchanged; only values change.'
-      },
-      {
-        key: 'pool', name: 'Max pool', shapeIn: '6 × 6 × 4', shapeOut: '3 × 3 × 4', params: 0, acts: 36,
-        desc: 'Each 2×2 neighbourhood is replaced by its largest value — keeping the strongest response and shrinking the map by half.',
-        formula: 'out = floor((in + 2·padding − dilation·(window − 1) − 1) / stride + 1)\n     = floor((6 + 2·0 − 1·(2 − 1) − 1) / 2 + 1) = 3\nWindow 2 × 2, stride 2, no padding, max operation.'
-      },
-      {
-        key: 'flatten', name: 'Flatten', shapeIn: '3 × 3 × 4', shapeOut: '36', params: 0, acts: 36,
-        desc: 'The four small maps are unrolled into one long list, so a regular neural layer can read them.',
-        formula: 'The count of values never changes: 3 · 3 · 4 = 36.\nOnly the arrangement (rank) changes, from 3-D to a 1-D vector.'
-      },
-      {
-        key: 'dense', name: 'Dense', shapeIn: '36', shapeOut: '3', params: 111, acts: 3,
-        desc: 'Every one of the 36 values votes, with its own weight, on each of the three shapes. The result is three raw scores called logits.',
-        formula: 'score_k = Σ_j W[k, j] · x_j + b_k\nParameters = (36 inputs + 1 bias) × 3 classes = 111'
-      },
-      {
-        key: 'softmax', name: 'Softmax', shapeIn: '3', shapeOut: '3', params: 0, acts: 3,
-        desc: 'The three scores are turned into probabilities that add up to 1. The biggest score becomes the most likely class.',
-        formula: 'p_k = exp(score_k − max(score)) / Σ_j exp(score_j − max(score))\nSubtracting the maximum first keeps the exponentials from overflowing.'
-      }
+    };
+    const M0_FONTS = [
+      'sans-serif', 'serif', 'monospace', 'system-ui', 'Georgia', 'Verdana',
+      'Tahoma', '"Courier New"', '"Trebuchet MS"', 'Inter', '"Times New Roman"',
+      'Arial', '"Arial Black"', 'cursive'
     ];
 
-    const M0_SAMPLE_NAMES = ['Cross', 'Plus', 'Ring'];
+    // ---- tiny canvas scratch pool --------------------------------------------
+    const m0Canvases = {};
+    function m0Scratch(key, w, h) {
+      let cv = m0Canvases[key];
+      if (!cv) { cv = document.createElement('canvas'); m0Canvases[key] = cv; }
+      if (cv.width !== w) cv.width = w;
+      if (cv.height !== h) cv.height = h;
+      return cv;
+    }
 
-    // ---- small canvas helpers -------------------------------------------------
+    // ---- preprocessing: any picture -> a centred 24x24 ink tensor -------------
+    // Mirrors the classic MNIST recipe: fix polarity, crop to the ink, scale the
+    // long side into an 18px box, then centre by centre-of-mass. Training glyphs
+    // go through this exact function too, so train and test agree.
+    function m0PrepareFromCanvas(srcCv) {
+      const cap = 160;
+      const sw = srcCv.width, sh = srcCv.height;
+      const scale = Math.min(1, cap / Math.max(sw, sh));
+      const w = Math.max(1, Math.round(sw * scale));
+      const h = Math.max(1, Math.round(sh * scale));
+      const work = m0Scratch('work', w, h);
+      const wctx = work.getContext('2d', { willReadFrequently: true });
+      wctx.clearRect(0, 0, w, h);
+      wctx.drawImage(srcCv, 0, 0, w, h);
+      const d = wctx.getImageData(0, 0, w, h).data;
+
+      const g = new Float32Array(w * h);
+      for (let i = 0; i < w * h; i++) {
+        const a = d[i * 4 + 3] / 255;
+        const lum = (0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) / 255;
+        g[i] = lum * a;            // transparent pixels count as background
+      }
+
+      // Polarity: if the border is bright, the subject is dark ink on light paper
+      let border = 0, nb = 0;
+      for (let x = 0; x < w; x++) { border += g[x] + g[(h - 1) * w + x]; nb += 2; }
+      for (let y = 0; y < h; y++) { border += g[y * w] + g[y * w + w - 1]; nb += 2; }
+      const inverted = (border / nb) > 0.45;
+      if (inverted) for (let i = 0; i < g.length; i++) g[i] = 1 - g[i];
+
+      // Normalise contrast so faint scans still register
+      let lo = 1, hi = 0;
+      for (let i = 0; i < g.length; i++) { if (g[i] < lo) lo = g[i]; if (g[i] > hi) hi = g[i]; }
+      const span = hi - lo;
+      if (span > 0.02) for (let i = 0; i < g.length; i++) g[i] = (g[i] - lo) / span;
+      else g.fill(0);
+
+      // Bounding box of the ink
+      const thr = 0.32;
+      let x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (g[y * w + x] > thr) {
+            if (x < x0) x0 = x; if (x > x1) x1 = x;
+            if (y < y0) y0 = y; if (y > y1) y1 = y;
+          }
+        }
+      }
+      const out = new Float32Array(M0_RES * M0_RES);
+      if (x1 < 0) return { gray: out, empty: true, inverted, coverage: 0 };
+
+      // Put the polarity-corrected image on a canvas so drawImage can resample it
+      const normCv = m0Scratch('norm', w, h);
+      const nctx = normCv.getContext('2d', { willReadFrequently: true });
+      const img = nctx.createImageData(w, h);
+      for (let i = 0; i < g.length; i++) {
+        const v = Math.round(Math.max(0, Math.min(1, g[i])) * 255);
+        img.data[i * 4] = v; img.data[i * 4 + 1] = v; img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255;
+      }
+      nctx.putImageData(img, 0, 0);
+
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+      const k = M0_BOX / Math.max(bw, bh);
+      const tw = Math.max(1, Math.round(bw * k));
+      const th = Math.max(1, Math.round(bh * k));
+      const fitCv = m0Scratch('fit', tw, th);
+      const fctx = fitCv.getContext('2d', { willReadFrequently: true });
+      fctx.clearRect(0, 0, tw, th);
+      fctx.imageSmoothingEnabled = true;
+      fctx.imageSmoothingQuality = 'high';
+      fctx.drawImage(normCv, x0, y0, bw, bh, 0, 0, tw, th);
+      const fd = fctx.getImageData(0, 0, tw, th).data;
+
+      // Centre of mass of the scaled ink
+      let sum = 0, cx = 0, cy = 0;
+      const patch = new Float32Array(tw * th);
+      for (let i = 0; i < tw * th; i++) {
+        const v = fd[i * 4] / 255;
+        patch[i] = v;
+        sum += v;
+        cx += v * (i % tw);
+        cy += v * Math.floor(i / tw);
+      }
+      if (sum <= 0) return { gray: out, empty: true, inverted, coverage: 0 };
+      cx /= sum; cy /= sum;
+
+      const offX = Math.round(M0_RES / 2 - cx);
+      const offY = Math.round(M0_RES / 2 - cy);
+      let ink = 0;
+      for (let y = 0; y < th; y++) {
+        for (let x = 0; x < tw; x++) {
+          const dx = x + offX, dy = y + offY;
+          if (dx >= 0 && dx < M0_RES && dy >= 0 && dy < M0_RES) {
+            const v = patch[y * tw + x];
+            out[dy * M0_RES + dx] = v;
+            if (v > 0.3) ink++;
+          }
+        }
+      }
+      return { gray: out, empty: false, inverted, coverage: ink / (M0_RES * M0_RES) };
+    }
+
+    // ---- training data: let the browser draw its own glyphs -------------------
+    function m0RenderGlyph(ch) {
+      const S = 72;
+      const cv = m0Scratch('glyph', S, S);
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, S, S);
+      const font = M0_FONTS[(Math.random() * M0_FONTS.length) | 0];
+      const weight = Math.random() < 0.45 ? 'bold' : 'normal';
+      const style = Math.random() < 0.18 ? 'italic ' : '';
+      const size = 34 + Math.random() * 22;
+      ctx.translate(S / 2 + (Math.random() - 0.5) * 6, S / 2 + (Math.random() - 0.5) * 6);
+      ctx.rotate((Math.random() - 0.5) * 0.42);
+      const sx = 0.82 + Math.random() * 0.36;
+      const sy = 0.82 + Math.random() * 0.36;
+      ctx.scale(sx, sy);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `${style}${weight} ${size}px ${font}`;
+      if (Math.random() < 0.12) {
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1 + Math.random() * 1.5;
+        ctx.strokeText(ch, 0, 0);
+      } else {
+        ctx.fillStyle = '#fff';
+        ctx.fillText(ch, 0, 0);
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      return cv;
+    }
+
+    // Thicken / thin / soften so rendered type also covers brush-drawn strokes
+    function m0Augment(g) {
+      const N = M0_RES;
+      const roll = Math.random();
+      let cur = g;
+      if (roll < 0.34) {                       // dilate: bolder strokes
+        const o = new Float32Array(N * N);
+        for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+          let m = 0;
+          for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+            const rr = r + dr, cc = c + dc;
+            if (rr >= 0 && rr < N && cc >= 0 && cc < N) m = Math.max(m, cur[rr * N + cc]);
+          }
+          o[r * N + c] = m;
+        }
+        cur = o;
+      } else if (roll < 0.5) {                 // erode: finer strokes
+        const o = new Float32Array(N * N);
+        for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+          let m = 1;
+          for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+            const rr = r + dr, cc = c + dc;
+            if (rr >= 0 && rr < N && cc >= 0 && cc < N) m = Math.min(m, cur[rr * N + cc]);
+            else m = 0;
+          }
+          o[r * N + c] = m;
+        }
+        cur = o;
+      }
+      if (Math.random() < 0.55) {              // soften edges
+        const o = new Float32Array(N * N);
+        for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+          let s = 0, n = 0;
+          for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+            const rr = r + dr, cc = c + dc;
+            if (rr >= 0 && rr < N && cc >= 0 && cc < N) { s += cur[rr * N + cc]; n++; }
+          }
+          o[r * N + c] = (cur[r * N + c] * 2 + s / n) / 3;
+        }
+        cur = o;
+      }
+      const out = cur === g ? Float32Array.from(g) : cur;
+      for (let i = 0; i < out.length; i++) {
+        out[i] = Math.max(0, Math.min(1, out[i] + (Math.random() - 0.5) * 0.08));
+      }
+      return out;
+    }
+
+    function m0MakeSample(classIdx, chars) {
+      const cv = m0RenderGlyph(chars[classIdx]);
+      const prep = m0PrepareFromCanvas(cv);
+      return { g: m0Augment(prep.gray), y: classIdx };
+    }
+
+
+    // ---- the network ----------------------------------------------------------
+    // 20x20x1 -> conv 6@3x3 'same' -> ReLU -> pool2 -> 10x10x6
+    //         -> conv 12@3x3 'same' -> ReLU -> pool2 -> 5x5x12 = 300 -> dense K
+    // The 3x3 loops below are split into an interior fast path (all nine taps in
+    // range, offsets unrolled) and a generic border path. That split is what
+    // makes training fast enough to finish in the page.
+    const C1 = 6, C2 = 12, D1 = 20, D2 = 10, D3 = 5, FLAT = D3 * D3 * C2;
+    const INTERIOR = (D, r, c) => r > 0 && r < D - 1 && c > 0 && c < D - 1;
+
+    function m0Randn() {
+      let u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+    }
+
+    function m0NewNet(K) {
+      const net = {
+        K,
+        W1: new Float32Array(C1 * 9), b1: new Float32Array(C1),
+        W2: new Float32Array(C2 * C1 * 9), b2: new Float32Array(C2),
+        W3: new Float32Array(K * FLAT), b3: new Float32Array(K),
+        vW1: new Float32Array(C1 * 9), vb1: new Float32Array(C1),
+        vW2: new Float32Array(C2 * C1 * 9), vb2: new Float32Array(C2),
+        vW3: new Float32Array(K * FLAT), vb3: new Float32Array(K)
+      };
+      for (let i = 0; i < net.W1.length; i++) net.W1[i] = m0Randn() * Math.sqrt(2 / 9);
+      for (let i = 0; i < net.W2.length; i++) net.W2[i] = m0Randn() * Math.sqrt(2 / (9 * C1));
+      for (let i = 0; i < net.W3.length; i++) net.W3[i] = m0Randn() * Math.sqrt(2 / FLAT);
+      return net;
+    }
+
+    function m0NewWorkspace(K) {
+      return {
+        c1raw: new Float32Array(C1 * D1 * D1), c1: new Float32Array(C1 * D1 * D1),
+        p1: new Float32Array(C1 * D2 * D2), p1arg: new Int32Array(C1 * D2 * D2),
+        c2raw: new Float32Array(C2 * D2 * D2), c2: new Float32Array(C2 * D2 * D2),
+        p2: new Float32Array(FLAT), p2arg: new Int32Array(FLAT),
+        logits: new Float32Array(K), probs: new Float32Array(K),
+        dFlat: new Float32Array(FLAT), dC2: new Float32Array(C2 * D2 * D2),
+        dP1: new Float32Array(C1 * D2 * D2), dC1: new Float32Array(C1 * D1 * D1),
+        gW1: new Float32Array(C1 * 9), gb1: new Float32Array(C1),
+        gW2: new Float32Array(C2 * C1 * 9), gb2: new Float32Array(C2),
+        gW3: new Float32Array(K * FLAT), gb3: new Float32Array(K)
+      };
+    }
+
+    function m0Pool(src, co, D, dst, po, argDst) {
+      const H = D >> 1;
+      for (let pr = 0; pr < H; pr++) {
+        for (let pc = 0; pc < H; pc++) {
+          let best = -Infinity, bi = 0;
+          for (let dr = 0; dr < 2; dr++) {
+            for (let dc = 0; dc < 2; dc++) {
+              const idx = (2 * pr + dr) * D + (2 * pc + dc);
+              const v = src[co + idx];
+              if (v > best) { best = v; bi = idx; }
+            }
+          }
+          dst[po + pr * H + pc] = best;
+          argDst[po + pr * H + pc] = bi;
+        }
+      }
+    }
+
+    function m0Fwd(net, x, ws) {
+      const { c1raw, c1, p1, p1arg, c2raw, c2, p2, p2arg, logits, probs } = ws;
+      const W1 = net.W1, W2 = net.W2;
+
+      // ---- conv1 (1 input channel) ----
+      for (let f = 0; f < C1; f++) {
+        const wo = f * 9, co = f * D1 * D1, b = net.b1[f];
+        const w0 = W1[wo], w1 = W1[wo + 1], w2 = W1[wo + 2],
+              w3 = W1[wo + 3], w4 = W1[wo + 4], w5 = W1[wo + 5],
+              w6 = W1[wo + 6], w7 = W1[wo + 7], w8 = W1[wo + 8];
+        for (let r = 1; r < D1 - 1; r++) {
+          const base = r * D1;
+          for (let c = 1; c < D1 - 1; c++) {
+            const p = base + c;
+            const s = b + x[p - D1 - 1] * w0 + x[p - D1] * w1 + x[p - D1 + 1] * w2
+                        + x[p - 1] * w3 + x[p] * w4 + x[p + 1] * w5
+                        + x[p + D1 - 1] * w6 + x[p + D1] * w7 + x[p + D1 + 1] * w8;
+            c1raw[co + p] = s;
+            c1[co + p] = s > 0 ? s : 0;
+          }
+        }
+        for (let r = 0; r < D1; r++) {
+          for (let c = 0; c < D1; c++) {
+            if (INTERIOR(D1, r, c)) continue;
+            let s = b;
+            for (let kr = 0; kr < 3; kr++) {
+              const ir = r + kr - 1;
+              if (ir < 0 || ir >= D1) continue;
+              for (let kc = 0; kc < 3; kc++) {
+                const ic = c + kc - 1;
+                if (ic < 0 || ic >= D1) continue;
+                s += x[ir * D1 + ic] * W1[wo + kr * 3 + kc];
+              }
+            }
+            const idx = co + r * D1 + c;
+            c1raw[idx] = s;
+            c1[idx] = s > 0 ? s : 0;
+          }
+        }
+        m0Pool(c1, co, D1, p1, f * D2 * D2, p1arg);
+      }
+
+      // ---- conv2 (C1 input channels) ----
+      for (let f = 0; f < C2; f++) {
+        const co = f * D2 * D2, b = net.b2[f];
+        for (let i = 0; i < D2 * D2; i++) c2raw[co + i] = b;
+        for (let ci = 0; ci < C1; ci++) {
+          const wo = (f * C1 + ci) * 9, po = ci * D2 * D2;
+          const w0 = W2[wo], w1 = W2[wo + 1], w2 = W2[wo + 2],
+                w3 = W2[wo + 3], w4 = W2[wo + 4], w5 = W2[wo + 5],
+                w6 = W2[wo + 6], w7 = W2[wo + 7], w8 = W2[wo + 8];
+          for (let r = 1; r < D2 - 1; r++) {
+            const base = r * D2;
+            for (let c = 1; c < D2 - 1; c++) {
+              const p = base + c, q = po + p;
+              c2raw[co + p] += p1[q - D2 - 1] * w0 + p1[q - D2] * w1 + p1[q - D2 + 1] * w2
+                             + p1[q - 1] * w3 + p1[q] * w4 + p1[q + 1] * w5
+                             + p1[q + D2 - 1] * w6 + p1[q + D2] * w7 + p1[q + D2 + 1] * w8;
+            }
+          }
+          for (let r = 0; r < D2; r++) {
+            for (let c = 0; c < D2; c++) {
+              if (INTERIOR(D2, r, c)) continue;
+              let s = 0;
+              for (let kr = 0; kr < 3; kr++) {
+                const ir = r + kr - 1;
+                if (ir < 0 || ir >= D2) continue;
+                for (let kc = 0; kc < 3; kc++) {
+                  const ic = c + kc - 1;
+                  if (ic < 0 || ic >= D2) continue;
+                  s += p1[po + ir * D2 + ic] * W2[wo + kr * 3 + kc];
+                }
+              }
+              c2raw[co + r * D2 + c] += s;
+            }
+          }
+        }
+        for (let i = 0; i < D2 * D2; i++) { const v = c2raw[co + i]; c2[co + i] = v > 0 ? v : 0; }
+        m0Pool(c2, co, D2, p2, f * D3 * D3, p2arg);
+      }
+
+      // ---- dense + numerically stable softmax ----
+      let mx = -Infinity;
+      for (let k = 0; k < net.K; k++) {
+        let s = net.b3[k];
+        const wo = k * FLAT;
+        for (let j = 0; j < FLAT; j++) s += net.W3[wo + j] * p2[j];
+        logits[k] = s;
+        if (s > mx) mx = s;
+      }
+      let sum = 0;
+      for (let k = 0; k < net.K; k++) { probs[k] = Math.exp(logits[k] - mx); sum += probs[k]; }
+      for (let k = 0; k < net.K; k++) probs[k] /= sum;
+      return ws;
+    }
+
+    function m0Backward(net, x, y, ws) {
+      const { c1, p1, c2, p2, p1arg, p2arg, probs,
+              dFlat, dC2, dP1, dC1, gW1, gb1, gW2, gb2, gW3, gb3 } = ws;
+      const W2 = net.W2;
+      dFlat.fill(0); dC2.fill(0); dP1.fill(0); dC1.fill(0);
+
+      // dense
+      for (let k = 0; k < net.K; k++) {
+        const d = probs[k] - (k === y ? 1 : 0);
+        if (d === 0) continue;
+        const wo = k * FLAT;
+        gb3[k] += d;
+        for (let j = 0; j < FLAT; j++) {
+          gW3[wo + j] += d * p2[j];
+          dFlat[j] += net.W3[wo + j] * d;
+        }
+      }
+      // pool2 routes to the winner; ReLU blocks dead units
+      for (let f = 0; f < C2; f++) {
+        const co = f * D2 * D2, po = f * D3 * D3;
+        for (let p = 0; p < D3 * D3; p++) {
+          const idx = p2arg[po + p];
+          if (c2[co + idx] > 0) dC2[co + idx] += dFlat[po + p];
+        }
+      }
+      // conv2 weight grads + error back to pool1
+      for (let f = 0; f < C2; f++) {
+        const co = f * D2 * D2;
+        let bs = 0;
+        for (let i = 0; i < D2 * D2; i++) bs += dC2[co + i];
+        gb2[f] += bs;
+        for (let ci = 0; ci < C1; ci++) {
+          const wo = (f * C1 + ci) * 9, po = ci * D2 * D2;
+          const w0 = W2[wo], w1 = W2[wo + 1], w2 = W2[wo + 2],
+                w3 = W2[wo + 3], w4 = W2[wo + 4], w5 = W2[wo + 5],
+                w6 = W2[wo + 6], w7 = W2[wo + 7], w8 = W2[wo + 8];
+          let g0 = 0, g1 = 0, g2 = 0, g3 = 0, g4 = 0, g5 = 0, g6 = 0, g7 = 0, g8 = 0;
+          for (let r = 1; r < D2 - 1; r++) {
+            const base = r * D2;
+            for (let c = 1; c < D2 - 1; c++) {
+              const p = base + c;
+              const d = dC2[co + p];
+              if (d === 0) continue;
+              const q = po + p;
+              g0 += p1[q - D2 - 1] * d; g1 += p1[q - D2] * d; g2 += p1[q - D2 + 1] * d;
+              g3 += p1[q - 1] * d;      g4 += p1[q] * d;      g5 += p1[q + 1] * d;
+              g6 += p1[q + D2 - 1] * d; g7 += p1[q + D2] * d; g8 += p1[q + D2 + 1] * d;
+              dP1[q - D2 - 1] += w0 * d; dP1[q - D2] += w1 * d; dP1[q - D2 + 1] += w2 * d;
+              dP1[q - 1] += w3 * d;      dP1[q] += w4 * d;      dP1[q + 1] += w5 * d;
+              dP1[q + D2 - 1] += w6 * d; dP1[q + D2] += w7 * d; dP1[q + D2 + 1] += w8 * d;
+            }
+          }
+          gW2[wo] += g0; gW2[wo + 1] += g1; gW2[wo + 2] += g2;
+          gW2[wo + 3] += g3; gW2[wo + 4] += g4; gW2[wo + 5] += g5;
+          gW2[wo + 6] += g6; gW2[wo + 7] += g7; gW2[wo + 8] += g8;
+          for (let r = 0; r < D2; r++) {
+            for (let c = 0; c < D2; c++) {
+              if (INTERIOR(D2, r, c)) continue;
+              const d = dC2[co + r * D2 + c];
+              if (d === 0) continue;
+              for (let kr = 0; kr < 3; kr++) {
+                const ir = r + kr - 1;
+                if (ir < 0 || ir >= D2) continue;
+                for (let kc = 0; kc < 3; kc++) {
+                  const ic = c + kc - 1;
+                  if (ic < 0 || ic >= D2) continue;
+                  gW2[wo + kr * 3 + kc] += p1[po + ir * D2 + ic] * d;
+                  dP1[po + ir * D2 + ic] += W2[wo + kr * 3 + kc] * d;
+                }
+              }
+            }
+          }
+        }
+      }
+      // pool1 + ReLU
+      for (let f = 0; f < C1; f++) {
+        const co = f * D1 * D1, po = f * D2 * D2;
+        for (let p = 0; p < D2 * D2; p++) {
+          const idx = p1arg[po + p];
+          if (c1[co + idx] > 0) dC1[co + idx] += dP1[po + p];
+        }
+      }
+      // conv1 weight grads (no gradient needed for the image itself)
+      for (let f = 0; f < C1; f++) {
+        const co = f * D1 * D1, wo = f * 9;
+        let bs = 0;
+        for (let i = 0; i < D1 * D1; i++) bs += dC1[co + i];
+        gb1[f] += bs;
+        let g0 = 0, g1 = 0, g2 = 0, g3 = 0, g4 = 0, g5 = 0, g6 = 0, g7 = 0, g8 = 0;
+        for (let r = 1; r < D1 - 1; r++) {
+          const base = r * D1;
+          for (let c = 1; c < D1 - 1; c++) {
+            const p = base + c;
+            const d = dC1[co + p];
+            if (d === 0) continue;
+            g0 += x[p - D1 - 1] * d; g1 += x[p - D1] * d; g2 += x[p - D1 + 1] * d;
+            g3 += x[p - 1] * d;      g4 += x[p] * d;      g5 += x[p + 1] * d;
+            g6 += x[p + D1 - 1] * d; g7 += x[p + D1] * d; g8 += x[p + D1 + 1] * d;
+          }
+        }
+        gW1[wo] += g0; gW1[wo + 1] += g1; gW1[wo + 2] += g2;
+        gW1[wo + 3] += g3; gW1[wo + 4] += g4; gW1[wo + 5] += g5;
+        gW1[wo + 6] += g6; gW1[wo + 7] += g7; gW1[wo + 8] += g8;
+        for (let r = 0; r < D1; r++) {
+          for (let c = 0; c < D1; c++) {
+            if (INTERIOR(D1, r, c)) continue;
+            const d = dC1[co + r * D1 + c];
+            if (d === 0) continue;
+            for (let kr = 0; kr < 3; kr++) {
+              const ir = r + kr - 1;
+              if (ir < 0 || ir >= D1) continue;
+              for (let kc = 0; kc < 3; kc++) {
+                const ic = c + kc - 1;
+                if (ic < 0 || ic >= D1) continue;
+                gW1[wo + kr * 3 + kc] += x[ir * D1 + ic] * d;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    function m0ApplyGrads(net, ws, lr, batch) {
+      const mu = 0.9, scale = lr / batch;
+      const step = (W, V, G) => {
+        for (let i = 0; i < W.length; i++) {
+          V[i] = mu * V[i] - scale * G[i];
+          W[i] += V[i];
+          G[i] = 0;
+        }
+      };
+      step(net.W1, net.vW1, ws.gW1); step(net.b1, net.vb1, ws.gb1);
+      step(net.W2, net.vW2, ws.gW2); step(net.b2, net.vb2, ws.gb2);
+      step(net.W3, net.vW3, ws.gW3); step(net.b3, net.vb3, ws.gb3);
+    }
+
+    function m0Evaluate(net, ws, set) {
+      let correct = 0;
+      for (const s of set) {
+        m0Fwd(net, s.g, ws);
+        let best = 0;
+        for (let k = 1; k < net.K; k++) if (ws.probs[k] > ws.probs[best]) best = k;
+        if (best === s.y) correct++;
+      }
+      return set.length ? correct / set.length : 0;
+    }
+
+    // ---- training, sliced so the page never freezes ---------------------------
+    function m0BuildDataset(setKey) {
+      const cfg = M0_SETS[setKey];
+      const train = [], test = [];
+      for (let ci = 0; ci < cfg.chars.length; ci++) {
+        for (let i = 0; i < cfg.perTrain; i++) train.push(m0MakeSample(ci, cfg.chars));
+        for (let i = 0; i < cfg.perTest; i++) test.push(m0MakeSample(ci, cfg.chars));
+      }
+      return { train, test, cfg };
+    }
+
+    function m0StartTraining(setKey, keepWeights) {
+      const st = LAB.m0;
+      st.setKey = setKey;
+      st.building = true;
+      st.failed = false;
+      renderM0();
+      // Build the dataset next tick so the "generating" message can paint first
+      setTimeout(() => {
+        const { train, test, cfg } = m0BuildDataset(setKey);
+        st.train = train;
+        st.test = test;
+        st.chars = cfg.chars;
+        if (!keepWeights || !st.net || st.net.K !== cfg.chars.length) {
+          st.net = m0NewNet(cfg.chars.length);
+          st.ws = m0NewWorkspace(cfg.chars.length);
+          st.epoch = 0;
+          st.trainAcc = 0;
+          st.testAcc = 0;
+        }
+        st.targetEpochs = (st.epoch || 0) + cfg.epochs;
+        st.order = train.map((_, i) => i);
+        st.cursor = 0;
+        st.building = false;
+        st.training = true;
+        st.ready = st.epoch > 0;
+        renderM0();
+        m0Pump();
+      }, 20);
+    }
+
+    // Self-scheduling pump. Driven by timers rather than animation frames so
+    // training keeps progressing even when the tab is in the background.
+    function m0Pump() {
+      const st = LAB.m0;
+      if (st.pumping || !st.training) return;
+      st.pumping = true;
+      const run = () => {
+        if (!st.training) { st.pumping = false; return; }
+        m0TrainSlice(14);
+        if (!st.training) { st.pumping = false; return; }
+        setTimeout(run, 0);
+      };
+      setTimeout(run, 0);
+    }
+
+    // Runs inside the animation loop with a time budget, so training progresses
+    // without blocking drawing, clicking or scrolling.
+    function m0TrainSlice(budgetMs) {
+      const st = LAB.m0;
+      if (!st.training || !st.net) return;
+      const t0 = performance.now();
+      const batch = 12;
+      const lr = 0.012;   // tuned empirically: 0.07 with momentum 0.9 collapses the net
+
+      while (performance.now() - t0 < budgetMs) {
+        if (st.cursor === 0) {
+          for (let i = st.order.length - 1; i > 0; i--) {
+            const j = (Math.random() * (i + 1)) | 0;
+            const t = st.order[i]; st.order[i] = st.order[j]; st.order[j] = t;
+          }
+        }
+        const end = Math.min(st.order.length, st.cursor + batch);
+        let n = 0;
+        for (let i = st.cursor; i < end; i++) {
+          const s = st.train[st.order[i]];
+          m0Fwd(st.net, s.g, st.ws);
+          m0Backward(st.net, s.g, s.y, st.ws);
+          n++;
+        }
+        m0ApplyGrads(st.net, st.ws, lr, n);
+        st.cursor = end;
+
+        if (st.cursor >= st.order.length) {
+          st.cursor = 0;
+          st.epoch++;
+          if (st.epoch % 3 === 0 || st.epoch >= st.targetEpochs) {
+            st.testAcc = m0Evaluate(st.net, st.ws, st.test);
+            st.ready = true;
+          }
+          if (!isFinite(st.net.b3[0])) { st.training = false; st.failed = true; break; }
+          if (st.epoch >= st.targetEpochs) {
+            st.testAcc = m0Evaluate(st.net, st.ws, st.test);
+            st.training = false;
+            st.ready = true;
+            break;
+          }
+        }
+      }
+      // Redrawing the whole screen is far more expensive than a training slice,
+      // so refresh at a readable rate instead of after every slice.
+      const now = performance.now();
+      if (!st.training || now - st.lastRender > 220) {
+        st.lastRender = now;
+        renderM0();
+      }
+    }
+
+    // ---- input sources --------------------------------------------------------
+    function m0SetInputFromCanvas(cv, source) {
+      const prep = m0PrepareFromCanvas(cv);
+      LAB.m0.gray = prep.gray;
+      LAB.m0.source = source;
+      LAB.m0.empty = prep.empty;
+      LAB.m0.coverage = prep.coverage;
+      LAB.m0.inverted = prep.inverted;
+      renderM0();
+    }
+
+    function m0TypeCharacter(ch) {
+      if (!ch) return;
+      m0SetInputFromCanvas(m0RenderGlyph(ch), 'typed');
+      LAB.m0.typedChar = ch;
+    }
+
+    function m0RandomTestSample() {
+      const st = LAB.m0;
+      if (!st.test || !st.test.length) return;
+      const s = st.test[(Math.random() * st.test.length) | 0];
+      st.gray = Float32Array.from(s.g);
+      st.source = 'sample';
+      st.trueLabel = s.y;
+      st.empty = false;
+      renderM0();
+    }
+
+    function m0ClearDrawing() {
+      const cv = document.getElementById('m0-draw-canvas');
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      LAB.m0.gray = new Float32Array(M0_RES * M0_RES);
+      LAB.m0.source = 'draw';
+      LAB.m0.empty = true;
+      LAB.m0.trueLabel = null;
+      renderM0();
+    }
+
+
+    // ---- shared drawing helpers ----------------------------------------------
     function m0DrawMatrix(canvas, data, dim, opts) {
       const o = opts || {};
       const ctx = canvas.getContext('2d');
@@ -3662,16 +4294,15 @@ for each batch:<br/>
           const v = data[r * dim + c];
           const t = Math.min(1, Math.abs(v) / mx);
           if (o.signed) {
-            ctx.fillStyle = v >= 0
-              ? `rgba(56, 189, 248, ${0.08 + t * 0.9})`
-              : `rgba(244, 63, 94, ${0.08 + t * 0.9})`;
+            ctx.fillStyle = v >= 0 ? `rgba(56, 189, 248, ${0.06 + t * 0.92})` : `rgba(244, 63, 94, ${0.06 + t * 0.92})`;
           } else if (o.gray) {
-            const s = Math.round(16 + t * 220);
+            const s = Math.round(12 + t * 225);
             ctx.fillStyle = `rgb(${s},${s},${s})`;
           } else {
-            ctx.fillStyle = `rgba(52, 211, 153, ${0.06 + t * 0.92})`;
+            ctx.fillStyle = `rgba(52, 211, 153, ${0.05 + t * 0.93})`;
           }
-          ctx.fillRect(c * cell, r * cell, cell - 1, cell - 1);
+          const gap = cell > 8 ? 1 : 0;
+          ctx.fillRect(c * cell, r * cell, cell - gap, cell - gap);
           if (o.showValues && cell >= 26) {
             ctx.fillStyle = t > 0.55 ? '#0b1120' : '#94a3b8';
             ctx.font = `${Math.round(cell * 0.3)}px JetBrains Mono, monospace`;
@@ -3680,138 +4311,149 @@ for each batch:<br/>
           }
         }
       }
-      if (o.highlight) {
-        const { r0, c0, r1, c1 } = o.highlight;
-        ctx.strokeStyle = '#fbbf24';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(c0 * cell, r0 * cell, (c1 - c0 + 1) * cell, (r1 - r0 + 1) * cell);
-      }
-      if (o.cursor) {
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([4, 3]);
-        ctx.strokeRect(o.cursor.c * cell + 1, o.cursor.r * cell + 1, cell - 3, cell - 3);
-        ctx.setLineDash([]);
-      }
     }
 
     function m0MiniCanvas(data, dim, size, opts) {
       const cv = document.createElement('canvas');
       cv.width = size; cv.height = size;
       m0DrawMatrix(cv, data, dim, opts);
-      cv.className = 'rounded-lg border border-slate-700 bg-slate-950';
+      cv.className = 'rounded-lg bg-slate-950 block';
       return cv;
     }
 
-    // ---- input handling -------------------------------------------------------
-    function m0SetSample(cls) {
-      LAB.m0.gray = m7MakeSample(cls).g;
-      LAB.m0.outOfDomain = false;
-      renderM0();
+
+    // ---- stage definitions ----------------------------------------------------
+    function m0Stages(K) {
+      const dense = (FLAT + 1) * K;
+      return [
+        { key: 'input', name: 'Input', shapeIn: '—', shapeOut: '20 × 20 × 1', params: 0, acts: 400,
+          desc: 'Your picture, cleaned up: cropped to the ink, scaled to a fixed size, centred, and turned into 400 numbers between 0 and 1.',
+          formula: 'Shapes are written height × width × channels.\n20 × 20 with 1 channel (grayscale) = 400 values.' },
+        { key: 'conv1', name: 'Conv 1', shapeIn: '20 × 20 × 1', shapeOut: '20 × 20 × 6', params: (9 + 1) * C1, acts: 2400,
+          desc: 'Six 3×3 filters sweep the whole image. Each reports how strongly its little pattern — a stroke at some angle, an end, a curve — appears at every position.',
+          formula: 'out = floor((in + 2·padding − dilation·(kernel − 1) − 1) / stride + 1)\n    = floor((20 + 2·1 − 1·(3 − 1) − 1) / 1 + 1) = 20\nParameters = (3·3·1 + 1) × 6 = 60' },
+        { key: 'relu1', name: 'ReLU', shapeIn: '20 × 20 × 6', shapeOut: '20 × 20 × 6', params: 0, acts: 2400,
+          desc: 'Negative responses are set to 0, so only evidence that a pattern is present survives.',
+          formula: 'f(x) = max(0, x), applied to every value.\nShape unchanged.' },
+        { key: 'pool1', name: 'Pool 1', shapeIn: '20 × 20 × 6', shapeOut: '10 × 10 × 6', params: 0, acts: 600,
+          desc: 'Each 2×2 block keeps only its strongest value. The map halves in size, and small wobbles in your handwriting stop mattering.',
+          formula: 'out = floor((20 + 2·0 − 1·(2 − 1) − 1) / 2 + 1) = 10\nWindow 2 × 2, stride 2, max operation.' },
+        { key: 'conv2', name: 'Conv 2', shapeIn: '10 × 10 × 6', shapeOut: '10 × 10 × 12', params: (9 * C1 + 1) * C2, acts: 1200,
+          desc: 'Twelve more filters, but these look at all six earlier maps at once — so they can react to combinations, like "a curve above a vertical stroke".',
+          formula: 'out = floor((10 + 2·1 − 1·(3 − 1) − 1) / 1 + 1) = 10\nParameters = (3·3·6 + 1) × 12 = 660\nEach filter now has depth 6 to match its input.' },
+        { key: 'relu2', name: 'ReLU', shapeIn: '10 × 10 × 12', shapeOut: '10 × 10 × 12', params: 0, acts: 1200,
+          desc: 'Negatives clipped to 0 again. Stacking conv → ReLU twice is what lets the network describe shapes a single layer never could.',
+          formula: 'f(x) = max(0, x).\nWithout this, two stacked convolutions would collapse into one linear operation.' },
+        { key: 'pool2', name: 'Pool 2', shapeIn: '10 × 10 × 12', shapeOut: '5 × 5 × 12', params: 0, acts: 300,
+          desc: 'Halved once more. Each remaining cell now summarises a large chunk of the original image.',
+          formula: 'out = floor((10 + 2·0 − 1·(2 − 1) − 1) / 2 + 1) = 5' },
+        { key: 'flatten', name: 'Flatten', shapeIn: '5 × 5 × 12', shapeOut: String(FLAT), params: 0, acts: FLAT,
+          desc: 'The twelve small maps are unrolled into one long list so an ordinary layer can read them.',
+          formula: '5 · 5 · 12 = 300 values.\nThe count never changes — only the arrangement does.' },
+        { key: 'dense', name: 'Dense', shapeIn: String(FLAT), shapeOut: String(K), params: dense, acts: K,
+          desc: `All 300 values vote, each with its own weight, on every one of the ${K} characters. The result is ${K} raw scores.`,
+          formula: `score_k = Σ_j W[k, j] · x_j + b_k\nParameters = (300 + 1) × ${K} = ${dense}` },
+        { key: 'softmax', name: 'Softmax', shapeIn: String(K), shapeOut: String(K), params: 0, acts: K,
+          desc: 'The scores become probabilities that add up to 1. The largest one is the network’s answer.',
+          formula: 'p_k = exp(score_k − max(score)) / Σ_j exp(score_j − max(score))\nSubtracting the maximum first prevents overflow.' }
+      ];
     }
 
-    function m0Clear() {
-      LAB.m0.gray = new Float32Array(64);
-      LAB.m0.outOfDomain = false;
-      renderM0();
-    }
-
-    function m0LoadUploaded(img) {
-      const tmp = document.createElement('canvas');
-      tmp.width = 8; tmp.height = 8;
-      const tctx = tmp.getContext('2d');
-      const side = Math.min(img.width, img.height);
-      tctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 8, 8);
-      const d = tctx.getImageData(0, 0, 8, 8).data;
-      const g = new Float32Array(64);
-      let lo = 1, hi = 0;
-      for (let i = 0; i < 64; i++) {
-        const v = (0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) / 255;
-        g[i] = v;
-        lo = Math.min(lo, v); hi = Math.max(hi, v);
+    function m0StageTensor(key, ws, ch) {
+      switch (key) {
+        case 'conv1': return { data: ws.c1raw.subarray(ch * D1 * D1, (ch + 1) * D1 * D1), dim: D1, signed: true, channels: C1 };
+        case 'relu1': return { data: ws.c1.subarray(ch * D1 * D1, (ch + 1) * D1 * D1), dim: D1, channels: C1 };
+        case 'pool1': return { data: ws.p1.subarray(ch * D2 * D2, (ch + 1) * D2 * D2), dim: D2, channels: C1 };
+        case 'conv2': return { data: ws.c2raw.subarray(ch * D2 * D2, (ch + 1) * D2 * D2), dim: D2, signed: true, channels: C2 };
+        case 'relu2': return { data: ws.c2.subarray(ch * D2 * D2, (ch + 1) * D2 * D2), dim: D2, channels: C2 };
+        case 'pool2': return { data: ws.p2.subarray(ch * D3 * D3, (ch + 1) * D3 * D3), dim: D3, channels: C2 };
+        default: return null;
       }
-      // stretch contrast so an 8×8 thumbnail still has visible structure
-      const span = hi - lo;
-      if (span > 0.01) for (let i = 0; i < 64; i++) g[i] = (g[i] - lo) / span;
-      LAB.m0.gray = g;
-      LAB.m0.outOfDomain = true;
-      renderM0();
     }
 
     // ---- rendering ------------------------------------------------------------
     function renderM0() {
       const st = LAB.m0;
+      if (!document.getElementById('m0-status-text')) return;
 
-      // --- status banner ---
+      // status + progress
       const dot = document.getElementById('m0-status-dot');
       const txt = document.getElementById('m0-status-text');
+      const bar = document.getElementById('m0-progress-bar');
+      const barWrap = document.getElementById('m0-progress');
       if (st.failed) {
         dot.className = 'w-2 h-2 rounded-full bg-rose-400 inline-block';
-        txt.innerHTML = 'The network\'s weights broke (they became NaN — try a smaller learning rate in Module 7). <button id="m0-retrain" class="underline text-cyan-300 cursor-pointer">Retrain it</button>';
-        const btn = document.getElementById('m0-retrain');
-        if (btn) btn.addEventListener('click', () => m0TrainModel());
-      } else if (!st.ready) {
+        txt.textContent = 'Training went unstable and the weights became invalid. Press “Reset & retrain”.';
+        barWrap.classList.add('hidden');
+      } else if (st.building) {
         dot.className = 'w-2 h-2 rounded-full bg-amber-400 inline-block animate-pulse';
-        txt.textContent = 'Training the network in your browser…';
-      } else {
+        txt.textContent = `Drawing ${M0_SETS[st.setKey].label.toLowerCase()} in a dozen fonts to learn from…`;
+        barWrap.classList.add('hidden');
+      } else if (st.training) {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 inline-block animate-pulse';
+        txt.textContent = `Learning: epoch ${st.epoch} of ${st.targetEpochs}` +
+          (st.testAcc ? ` — ${Math.round(st.testAcc * 100)}% correct so far` : '');
+        barWrap.classList.remove('hidden');
+        bar.style.width = `${Math.round((st.epoch / st.targetEpochs) * 100)}%`;
+      } else if (st.ready) {
         dot.className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block';
-        txt.textContent = `Network ready — 151 parameters, trained in this page on 90 examples, ${Math.round(st.acc * 100)}% accurate on 30 held-out tests.`;
+        const p = st.net ? (C1 * 9 + C1 + C2 * C1 * 9 + C2 + st.net.K * FLAT + st.net.K) : 0;
+        txt.textContent = `Ready — ${p.toLocaleString()} parameters, trained here on ${st.train.length} glyphs, ` +
+          `${Math.round(st.testAcc * 100)}% correct on ${st.test.length} it had never seen.`;
+        barWrap.classList.add('hidden');
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-500 inline-block';
+        txt.textContent = 'Starting up…';
+        barWrap.classList.add('hidden');
       }
 
-      // --- input canvas ---
-      const inputCv = document.getElementById('m0-input-canvas');
-      m0DrawMatrix(inputCv, st.gray, 8, { gray: true, cursor: st.cursorVisible ? st.cursor : null });
-      document.getElementById('m0-input-shape').textContent = '8 × 8 × 1  ·  64 values';
+      document.getElementById('m0-epoch-readout').textContent = st.epoch || 0;
+      document.getElementById('m0-acc-readout').textContent = st.ready ? `${Math.round(st.testAcc * 100)}%` : '—';
 
-      // --- sample buttons ---
-      const samples = document.getElementById('m0-samples');
-      if (!samples.children.length) {
-        M0_SAMPLE_NAMES.forEach((name, i) => {
-          const b = document.createElement('button');
-          b.className = 'py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 cursor-pointer';
-          b.textContent = name;
-          b.addEventListener('click', () => m0SetSample(i));
-          samples.appendChild(b);
-        });
+      // what the network actually sees
+      m0DrawMatrix(document.getElementById('m0-seen'), st.gray, M0_RES, { gray: true });
+      const seenNote = document.getElementById('m0-seen-note');
+      if (st.empty) seenNote.textContent = 'nothing to read yet';
+      else if (st.inverted && st.source === 'upload') seenNote.textContent = 'dark ink on light paper — colours flipped for you';
+      else seenNote.textContent = 'cropped, scaled and centred';
+
+      if (!st.net || (!st.ready && !st.failed)) {
+        document.getElementById('m0-probs').innerHTML =
+          '<p class="text-xs text-slate-500">Waiting for the first few training epochs…</p>';
+        document.getElementById('m0-pred-top').textContent = '—';
+        return;
       }
-
-      // Until a real trained model exists there is nothing honest to display,
-      // so the output panels stay empty rather than showing placeholder numbers.
-      if (!st.net) {
-        document.getElementById('m0-probs').innerHTML = st.failed
-          ? '<p class="text-xs text-rose-300">No usable model, so no probabilities can be shown.</p>'
-          : '<p class="text-xs text-slate-500">Waiting for training to finish…</p>';
-        const topEl = document.getElementById('m0-pred-top');
-        topEl.textContent = st.failed ? 'unavailable' : '—';
-        topEl.className = `text-lg font-semibold ${st.failed ? 'text-rose-300' : 'text-slate-500'}`;
+      if (st.failed) {
+        document.getElementById('m0-probs').innerHTML =
+          '<p class="text-xs text-rose-300">No usable model, so no probabilities can be shown.</p>';
+        document.getElementById('m0-pred-top').textContent = 'unavailable';
+        document.getElementById('m0-pred-top').className = 'text-3xl font-bold text-rose-300';
         return;
       }
 
-      // --- the single forward pass that drives everything below ---
-      const fp = m0Forward(st.gray);
-      const finite = fp.probs.every(p => isFinite(p));
-
-      m0RenderStages(fp);
-      m0RenderPrediction(fp, finite);
-      m0RenderFilters(fp);
+      const ws = m0Fwd(st.net, st.gray, st.ws);
+      m0RenderStages(ws);
+      m0RenderPrediction(ws);
+      m0RenderFilters(ws);
     }
 
-    function m0RenderStages(fp) {
+    function m0RenderStages(ws) {
       const st = LAB.m0;
+      const stages = m0Stages(st.net.K);
+      if (st.stage >= stages.length) st.stage = 0;
 
-      // stage strip
       const strip = document.getElementById('m0-stages');
       strip.innerHTML = '';
-      M0_STAGES.forEach((s, i) => {
+      stages.forEach((s, i) => {
         if (i > 0) {
-          const arrow = document.createElement('span');
-          arrow.className = 'text-slate-600 text-xs select-none';
-          arrow.setAttribute('aria-hidden', 'true');
-          arrow.textContent = '→';
-          strip.appendChild(arrow);
+          const a = document.createElement('span');
+          a.className = 'text-slate-600 text-[10px] select-none';
+          a.setAttribute('aria-hidden', 'true');
+          a.textContent = '→';
+          strip.appendChild(a);
         }
         const b = document.createElement('button');
-        b.className = 'stage-chip px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900/80 text-slate-400 border border-slate-700 hover:text-slate-100 cursor-pointer transition';
+        b.className = 'stage-chip px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-900/80 text-slate-400 border border-slate-700 hover:text-slate-100 cursor-pointer transition';
         b.textContent = s.name;
         b.setAttribute('role', 'tab');
         b.setAttribute('aria-selected', String(i === st.stage));
@@ -3820,394 +4462,408 @@ for each batch:<br/>
         b.addEventListener('keydown', (e) => {
           if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
             e.preventDefault();
-            st.stage = (i + (e.key === 'ArrowRight' ? 1 : -1) + M0_STAGES.length) % M0_STAGES.length;
+            st.stage = (i + (e.key === 'ArrowRight' ? 1 : -1) + stages.length) % stages.length;
             st.playing = false; m0SyncPlayBtn(); renderM0();
-            strip.querySelector('[aria-selected="true"]').focus();
+            const sel = strip.querySelector('[aria-selected="true"]');
+            if (sel) sel.focus();
           }
         });
         strip.appendChild(b);
       });
 
-      const stage = M0_STAGES[st.stage];
+      const stage = stages[st.stage];
       document.getElementById('m0-stage-title').textContent = stage.name;
       document.getElementById('m0-stage-desc').textContent = stage.desc;
       document.getElementById('m0-shape-in').textContent = stage.shapeIn;
       document.getElementById('m0-shape-out').textContent = stage.shapeOut;
 
-      // stage visual
       const vis = document.getElementById('m0-stage-visual');
       vis.innerHTML = '';
-      const chNav = document.getElementById('m0-channel-nav');
-      chNav.className = 'hidden items-center justify-center gap-2 text-xs';
-      const ch = st.channel;
+      const nav = document.getElementById('m0-channel-nav');
+      nav.className = 'hidden';
 
-      const labelled = (node, caption, sub) => {
-        const wrap = document.createElement('div');
-        wrap.className = 'flex flex-col items-center gap-1.5';
+      const labelled = (node, cap, sub) => {
+        const w = document.createElement('div');
+        w.className = 'flex flex-col items-center gap-1.5';
         const t = document.createElement('p');
         t.className = 'text-xs font-medium text-slate-300';
-        t.textContent = caption;
-        wrap.appendChild(t);
-        wrap.appendChild(node);
+        t.textContent = cap;
+        w.appendChild(t); w.appendChild(node);
         if (sub) {
           const s = document.createElement('p');
           s.className = 'text-[11px] text-slate-500 font-mono-tech';
           s.textContent = sub;
-          wrap.appendChild(s);
+          w.appendChild(s);
         }
-        return wrap;
+        return w;
       };
 
+      const tensor = m0StageTensor(stage.key, ws, st.channel);
       if (stage.key === 'input') {
-        vis.appendChild(labelled(m0MiniCanvas(st.gray, 8, 200, { gray: true, showValues: true }), 'Your image as numbers', '8 × 8 × 1'));
-      } else if (stage.key === 'conv') {
-        vis.appendChild(labelled(m0MiniCanvas(st.gray, 8, 130, { gray: true }), 'Input', '8 × 8 × 1'));
-        vis.appendChild(labelled(m0MiniCanvas(Array.from(LAB.m0.net.W1.slice(ch * 9, ch * 9 + 9)), 3, 80, { signed: true, showValues: true }), `Filter ${ch + 1} weights`, '3 × 3'));
-        vis.appendChild(labelled(m0MiniCanvas(fp.convRaw[ch], 6, 130, { signed: true }), `Output, channel ${ch + 1}`, '6 × 6 (of 4)'));
-        m0ChannelNav(4);
-      } else if (stage.key === 'relu') {
-        vis.appendChild(labelled(m0MiniCanvas(fp.convRaw[ch], 6, 140, { signed: true, showValues: true }), 'Before — red values are negative', '6 × 6'));
-        vis.appendChild(labelled(m0MiniCanvas(fp.convRelu[ch], 6, 140, { showValues: true }), 'After — negatives are now 0', '6 × 6'));
-        m0ChannelNav(4);
-      } else if (stage.key === 'pool') {
-        vis.appendChild(labelled(m0MiniCanvas(fp.convRelu[ch], 6, 140, { showValues: true }), 'Before pooling', '6 × 6'));
-        vis.appendChild(labelled(m0MiniCanvas(fp.pool[ch], 3, 100, { showValues: true }), 'After pooling', '3 × 3'));
-        m0ChannelNav(4);
-      } else if (stage.key === 'flatten') {
+        vis.appendChild(labelled(m0MiniCanvas(st.gray, M0_RES, 190, { gray: true }), 'What the network reads', '20 × 20 × 1'));
+      } else if (tensor) {
+        if (st.channel >= tensor.channels) st.channel = 0;
+        const t2 = m0StageTensor(stage.key, ws, st.channel);
+        // show all channels as a filmstrip plus the selected one enlarged
         const strip2 = document.createElement('div');
-        strip2.className = 'grid grid-cols-12 gap-[3px] max-w-[460px]';
-        let mx = 1e-6;
-        for (let i = 0; i < 36; i++) mx = Math.max(mx, fp.flat[i]);
-        for (let i = 0; i < 36; i++) {
-          const d = document.createElement('div');
-          const t = Math.min(1, fp.flat[i] / mx);
-          d.className = 'h-7 rounded-[3px]';
-          d.style.background = `rgba(52, 211, 153, ${0.06 + t * 0.9})`;
-          d.title = `value ${i}: ${fp.flat[i].toFixed(3)}`;
-          strip2.appendChild(d);
+        strip2.className = 'flex flex-wrap gap-1.5 justify-center max-w-[300px]';
+        for (let c = 0; c < tensor.channels; c++) {
+          const tc = m0StageTensor(stage.key, ws, c);
+          const mini = m0MiniCanvas(tc.data, tc.dim, 44, { signed: tc.signed });
+          const btn = document.createElement('button');
+          btn.className = `rounded-md overflow-hidden border-2 cursor-pointer ${c === st.channel ? 'border-amber-400' : 'border-slate-700 hover:border-slate-500'}`;
+          btn.setAttribute('aria-label', `Show channel ${c + 1}`);
+          btn.appendChild(mini);
+          btn.addEventListener('click', () => { st.channel = c; renderM0(); });
+          strip2.appendChild(btn);
         }
-        vis.appendChild(labelled(strip2, 'The same 36 numbers, in one row', '36'));
-      } else if (stage.key === 'dense' || stage.key === 'softmax') {
+        vis.appendChild(labelled(m0MiniCanvas(t2.data, t2.dim, 170, { signed: t2.signed, showValues: t2.dim <= 6 }),
+          `Channel ${st.channel + 1}`, `${t2.dim} × ${t2.dim}`));
+        vis.appendChild(labelled(strip2, `All ${tensor.channels} channels`, 'click to select'));
+      } else if (stage.key === 'flatten') {
+        const row = document.createElement('div');
+        row.className = 'grid gap-[2px] max-w-[460px]';
+        row.style.gridTemplateColumns = 'repeat(20, minmax(0, 1fr))';
+        let mx = 1e-6;
+        for (let i = 0; i < FLAT; i++) mx = Math.max(mx, ws.p2[i]);
+        for (let i = 0; i < FLAT; i++) {
+          const d = document.createElement('div');
+          d.className = 'h-4 rounded-[2px]';
+          d.style.background = `rgba(52, 211, 153, ${0.06 + Math.min(1, ws.p2[i] / mx) * 0.9})`;
+          d.title = `value ${i}: ${ws.p2[i].toFixed(3)}`;
+          row.appendChild(d);
+        }
+        vis.appendChild(labelled(row, 'The same 300 numbers, in one row', '300'));
+      } else {
         const isSoft = stage.key === 'softmax';
-        const vals = isSoft ? fp.probs : fp.logits;
+        const vals = isSoft ? ws.probs : ws.logits;
         const box = document.createElement('div');
-        box.className = 'flex flex-col gap-2 w-full max-w-[380px]';
-        const lo = Math.min(...vals), hi = Math.max(...vals);
-        vals.forEach((v, k) => {
+        box.className = 'flex flex-col gap-1 w-full max-w-[420px] max-h-[220px] overflow-y-auto pr-1';
+        const idx = Array.from(vals.keys()).sort((a, b) => vals[b] - vals[a]).slice(0, 8);
+        const hi = Math.max(...vals), lo = Math.min(...vals);
+        idx.forEach((k) => {
+          const v = vals[k];
+          const pct = isSoft ? v * 100 : ((v - lo) / ((hi - lo) || 1)) * 100;
           const row = document.createElement('div');
           row.className = 'flex items-center gap-2';
-          const pct = isSoft ? v * 100 : ((v - Math.min(0, lo)) / (Math.max(hi, 0.001) - Math.min(0, lo) || 1)) * 100;
           row.innerHTML = `
-            <span class="text-xs w-16 text-slate-300">${M7_CLASSES[k]}</span>
-            <div class="flex-1 h-5 rounded bg-slate-900 border border-slate-800 overflow-hidden">
-              <div class="h-full" style="width:${Math.max(2, Math.min(100, pct))}%;background:${M7_CLASS_COLORS[k]};opacity:.8"></div>
+            <span class="font-mono-tech text-sm w-6 text-slate-200">${st.chars[k]}</span>
+            <div class="flex-1 h-4 rounded bg-slate-900 border border-slate-800 overflow-hidden">
+              <div class="h-full" style="width:${Math.max(2, pct)}%;background:#38bdf8;opacity:.75"></div>
             </div>
-            <span class="font-mono-tech text-xs w-16 text-right text-slate-300">${isSoft ? (v * 100).toFixed(1) + '%' : v.toFixed(2)}</span>`;
+            <span class="font-mono-tech text-[11px] w-14 text-right text-slate-400">${isSoft ? (v * 100).toFixed(1) + '%' : v.toFixed(2)}</span>`;
           box.appendChild(row);
         });
-        vis.appendChild(labelled(box, isSoft ? 'Probabilities (sum = 1)' : 'Raw scores (logits)', isSoft ? '3' : '3'));
+        vis.appendChild(labelled(box, isSoft ? 'Probabilities (top 8, all sum to 1)' : 'Raw scores (top 8)', `${st.net.K} classes`));
       }
 
-      // details disclosure
+      if (tensor) {
+        nav.className = 'flex items-center justify-center gap-1.5 text-xs flex-wrap';
+        nav.innerHTML = `<span class="text-slate-400">Showing channel ${st.channel + 1} of ${tensor.channels} — the others are computed too</span>`;
+      }
+
       document.getElementById('m0-detail-formula').textContent = stage.formula;
-      const stats = document.getElementById('m0-detail-stats');
-      stats.innerHTML = [
+      document.getElementById('m0-detail-stats').innerHTML = [
         ['Output shape', stage.shapeOut],
         ['Values produced', String(stage.acts)],
         ['Learnable parameters', String(stage.params)],
-        ['Shape convention', 'H × W × C']
+        ['Convention', 'H × W × C']
       ].map(([k, v]) => `<div class="bg-slate-900/80 rounded-lg p-2 border border-slate-800">
-          <p class="text-[10px] text-slate-500">${k}</p>
-          <p class="font-mono-tech text-xs text-slate-200">${v}</p>
-        </div>`).join('');
+          <p class="text-[10px] text-slate-500">${k}</p><p class="font-mono-tech text-xs text-slate-200">${v}</p></div>`).join('');
 
       const valBox = document.getElementById('m0-detail-values');
-      let arr = null, dim = 0, note = '';
-      if (stage.key === 'input') { arr = st.gray; dim = 8; }
-      else if (stage.key === 'conv') { arr = fp.convRaw[ch]; dim = 6; note = `channel ${ch + 1} of 4 — the other 3 channels are computed too, just not shown here`; }
-      else if (stage.key === 'relu') { arr = fp.convRelu[ch]; dim = 6; note = `channel ${ch + 1} of 4`; }
-      else if (stage.key === 'pool') { arr = fp.pool[ch]; dim = 3; note = `channel ${ch + 1} of 4`; }
-      else if (stage.key === 'flatten') { arr = fp.flat; dim = 0; }
-      if (arr && dim) {
+      if (stage.key === 'input' || tensor) {
+        const t = stage.key === 'input' ? { data: st.gray, dim: M0_RES } : m0StageTensor(stage.key, ws, st.channel);
         let s = '';
-        for (let r = 0; r < dim; r++) {
-          s += Array.from({ length: dim }, (_, c) => arr[r * dim + c].toFixed(2).padStart(6)).join(' ') + '\n';
+        const step = t.dim > 12 ? 2 : 1;
+        for (let r = 0; r < t.dim; r += step) {
+          let line = '';
+          for (let c = 0; c < t.dim; c += step) line += t.data[r * t.dim + c].toFixed(1).padStart(5);
+          s += line + '\n';
         }
-        valBox.textContent = (note ? note + '\n\n' : '') + s;
-      } else if (arr) {
-        valBox.textContent = Array.from(arr).map(v => v.toFixed(2)).join(', ');
+        valBox.textContent = (step > 1 ? `every ${step}nd value shown, channel ${st.channel + 1}\n\n` : '') + s;
+      } else if (stage.key === 'flatten') {
+        valBox.textContent = Array.from(ws.p2).map(v => v.toFixed(2)).join(', ');
       } else {
-        valBox.textContent = stage.key === 'dense'
-          ? `logits = [${fp.logits.map(v => v.toFixed(3)).join(', ')}]`
-          : `probabilities = [${fp.probs.map(v => v.toFixed(4)).join(', ')}]  (sum = ${fp.probs.reduce((a, b) => a + b, 0).toFixed(4)})`;
+        const vals = stage.key === 'dense' ? ws.logits : ws.probs;
+        valBox.textContent = Array.from(vals).map((v, k) => `${st.chars[k]}=${v.toFixed(3)}`).join('  ') +
+          (stage.key === 'softmax' ? `\n\nsum = ${Array.from(ws.probs).reduce((a, b) => a + b, 0).toFixed(5)}` : '');
       }
     }
 
-    function m0ChannelNav(n) {
-      const nav = document.getElementById('m0-channel-nav');
-      nav.className = 'flex items-center justify-center gap-2 text-xs';
-      nav.innerHTML = '<span class="text-slate-400">Showing channel</span>';
-      for (let i = 0; i < n; i++) {
-        const b = document.createElement('button');
-        const active = LAB.m0.channel === i;
-        b.className = `w-7 h-7 rounded-lg text-xs font-mono-tech border cursor-pointer ${active ? 'bg-cyan-500/20 text-cyan-100 border-cyan-400/60' : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'}`;
-        b.textContent = String(i + 1);
-        b.setAttribute('aria-label', `Show channel ${i + 1} of ${n}`);
-        b.setAttribute('aria-pressed', String(active));
-        b.addEventListener('click', () => { LAB.m0.channel = i; renderM0(); });
-        nav.appendChild(b);
-      }
-      const hint = document.createElement('span');
-      hint.className = 'text-slate-500';
-      hint.textContent = `of ${n} — one per filter`;
-      nav.appendChild(hint);
-    }
 
-    function m0RenderPrediction(fp, finite) {
+    function m0RenderPrediction(ws) {
       const st = LAB.m0;
+      const probs = ws.probs;
+      const finite = Array.from(probs).every(p => isFinite(p));
+      const topEl = document.getElementById('m0-pred-top');
+      const subEl = document.getElementById('m0-pred-sub');
       const wrap = document.getElementById('m0-probs');
-      const top = document.getElementById('m0-pred-top');
-      const banner = document.getElementById('m0-pred-banner');
       const note = document.getElementById('m0-domain-note');
 
       if (!finite) {
-        wrap.innerHTML = '<p class="text-xs text-rose-300">The forward pass produced invalid numbers, so there is nothing to show. Retrain the network to continue.</p>';
-        top.textContent = 'unavailable';
-        top.className = 'text-lg font-semibold text-rose-300';
-        banner.className = 'rounded-xl border border-rose-500/50 bg-rose-950/30 px-3 py-2.5';
+        topEl.textContent = 'unavailable';
+        topEl.className = 'text-3xl font-bold text-rose-300';
+        subEl.textContent = 'the forward pass produced invalid numbers';
+        wrap.innerHTML = '';
         note.className = 'hidden';
         return;
       }
 
-      const blank = st.gray.every(v => v < 0.02);
-      const predIdx = fp.probs.indexOf(Math.max(...fp.probs));
-      top.textContent = blank ? 'nothing drawn yet' : M7_CLASSES[predIdx];
-      top.className = `text-lg font-semibold ${blank ? 'text-slate-500' : 'text-white'}`;
-      banner.className = 'rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-2.5';
+      let best = 0;
+      for (let k = 1; k < probs.length; k++) if (probs[k] > probs[best]) best = k;
+      const conf = probs[best];
 
+      if (st.empty) {
+        topEl.textContent = '—';
+        topEl.className = 'text-3xl font-bold text-slate-600';
+        subEl.textContent = 'draw, type or upload something';
+      } else {
+        topEl.textContent = st.chars[best];
+        topEl.className = 'text-3xl font-bold text-white';
+        subEl.textContent = `${(conf * 100).toFixed(1)}% confident`;
+      }
+
+      // ranked probabilities, top 6
+      const order = Array.from(probs.keys()).sort((a, b) => probs[b] - probs[a]).slice(0, 6);
       wrap.innerHTML = '';
-      fp.probs.forEach((p, k) => {
+      order.forEach((k) => {
         const row = document.createElement('div');
-        row.className = 'flex flex-col gap-1';
+        row.className = 'flex items-center gap-2';
+        const isTop = k === best && !st.empty;
         row.innerHTML = `
-          <div class="flex items-center justify-between text-xs">
-            <span class="${k === predIdx && !blank ? 'text-white font-semibold' : 'text-slate-300'}">${M7_CLASSES[k]}</span>
-            <span class="font-mono-tech text-slate-400">${(p * 100).toFixed(1)}%</span>
+          <span class="font-mono-tech text-sm w-5 ${isTop ? 'text-white font-bold' : 'text-slate-400'}">${st.chars[k]}</span>
+          <div class="flex-1 h-3 rounded-full bg-slate-900 border border-slate-800 overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-300" style="width:${Math.max(1, probs[k] * 100)}%;background:${isTop ? '#34d399' : '#38bdf8'};opacity:${isTop ? 0.95 : 0.45}"></div>
           </div>
-          <div class="h-2.5 rounded-full bg-slate-900 border border-slate-800 overflow-hidden">
-            <div class="h-full rounded-full transition-all duration-500" style="width:${Math.max(1, p * 100)}%;background:${M7_CLASS_COLORS[k]};opacity:${k === predIdx ? 0.95 : 0.5}"></div>
-          </div>`;
+          <span class="font-mono-tech text-[11px] w-12 text-right ${isTop ? 'text-emerald-300' : 'text-slate-500'}">${(probs[k] * 100).toFixed(1)}%</span>`;
         wrap.appendChild(row);
       });
-      const sum = fp.probs.reduce((a, b) => a + b, 0);
-      const sumLine = document.createElement('p');
-      sumLine.className = 'text-[11px] text-slate-500 font-mono-tech pt-1';
-      sumLine.textContent = `total = ${sum.toFixed(3)}`;
-      wrap.appendChild(sumLine);
+      const sum = Array.from(probs).reduce((a, b) => a + b, 0);
+      const tot = document.createElement('p');
+      tot.className = 'text-[11px] text-slate-500 font-mono-tech pt-1';
+      tot.textContent = `showing top ${order.length} of ${probs.length} · all ${probs.length} sum to ${sum.toFixed(3)}`;
+      wrap.appendChild(tot);
 
-      if (st.outOfDomain) {
-        note.className = 'text-[11px] leading-relaxed rounded-lg border px-3 py-2 border-amber-500/40 bg-amber-950/30 text-amber-200';
-        note.textContent = 'Heads up: this network has only ever seen crosses, pluses and rings. The feature maps from your picture are genuine, but these probabilities say nothing meaningful about what your photo actually contains.';
-      } else if (blank) {
+      // honest confidence / domain messaging
+      if (st.empty) {
         note.className = 'text-[11px] leading-relaxed rounded-lg border px-3 py-2 border-slate-700 bg-slate-900/60 text-slate-400';
-        note.textContent = 'The canvas is empty, so the network is only reacting to its biases. Draw something or pick a sample.';
+        note.textContent = 'Nothing has been drawn yet, so the network has no evidence to go on.';
+      } else if (st.coverage > 0.33 && st.source !== 'sample') {
+        // Characters leave thin strokes; a photo fills the frame. Softmax will
+        // still answer confidently, so say plainly that the input looks wrong.
+        note.className = 'text-[11px] leading-relaxed rounded-lg border px-3 py-2 border-amber-500/40 bg-amber-950/30 text-amber-200';
+        note.textContent = `This probably is not a character. It covers ${Math.round(st.coverage * 100)}% of the frame, where letters and digits leave thin strokes covering roughly 8–30%. The network has no "none of these" option, so it still names its closest match above — ignore it.`;
+      } else if (conf < 0.4) {
+        note.className = 'text-[11px] leading-relaxed rounded-lg border px-3 py-2 border-amber-500/40 bg-amber-950/30 text-amber-200';
+        note.textContent = `No strong match. The network only knows ${M0_SETS[st.setKey].label.toLowerCase()}, and this does not look much like any of them — so treat the ranking above as a weak guess, not a reading.`;
+      } else if (st.source === 'upload') {
+        note.className = 'text-[11px] leading-relaxed rounded-lg border px-3 py-2 border-slate-700 bg-slate-900/60 text-slate-300';
+        note.textContent = `Uploaded pictures are cropped to their darkest region and squeezed into ${M0_RES}×${M0_RES}. If your image is not one of the ${M0_SETS[st.setKey].label.toLowerCase()}, this answer is meaningless by construction — the network has no "none of these" option.`;
+      } else if (st.source === 'sample' && st.trueLabel != null) {
+        const right = st.trueLabel === best;
+        note.className = `text-[11px] leading-relaxed rounded-lg border px-3 py-2 ${right ? 'border-emerald-500/40 bg-emerald-950/30 text-emerald-200' : 'border-rose-500/40 bg-rose-950/30 text-rose-200'}`;
+        note.textContent = right
+          ? `Correct — this held-out sample really is "${st.chars[st.trueLabel]}".`
+          : `Wrong — this one is actually "${st.chars[st.trueLabel]}". Misses like this are why test accuracy is not 100%.`;
       } else {
         note.className = 'hidden';
       }
     }
 
-    function m0RenderFilters(fp) {
+    function m0RenderFilters(ws) {
       const st = LAB.m0;
       const list = document.getElementById('m0-filter-list');
       list.innerHTML = '';
-      for (let f = 0; f < 4; f++) {
+      for (let f = 0; f < C1; f++) {
         const active = st.filter === f;
         const b = document.createElement('button');
-        b.className = `p-2 rounded-xl border cursor-pointer flex items-center gap-2 transition ${active ? 'bg-cyan-500/10 border-cyan-400/50' : 'bg-slate-900/70 border-slate-700 hover:border-slate-500'}`;
+        b.className = `p-1.5 rounded-xl border cursor-pointer flex items-center gap-2 transition ${active ? 'bg-cyan-500/10 border-cyan-400/50' : 'bg-slate-900/70 border-slate-700 hover:border-slate-500'}`;
         b.setAttribute('role', 'tab');
         b.setAttribute('aria-selected', String(active));
-        const mini = m0MiniCanvas(Array.from(LAB.m0.net.W1.slice(f * 9, f * 9 + 9)), 3, 40, { signed: true });
-        b.appendChild(mini);
-        const lbl = document.createElement('span');
-        lbl.className = `text-xs ${active ? 'text-cyan-100 font-semibold' : 'text-slate-300'}`;
-        lbl.textContent = `Filter ${f + 1}`;
-        b.appendChild(lbl);
+        b.appendChild(m0MiniCanvas(Array.from(st.net.W1.slice(f * 9, f * 9 + 9)), 3, 34, { signed: true }));
+        const l = document.createElement('span');
+        l.className = `text-[11px] ${active ? 'text-cyan-100 font-semibold' : 'text-slate-300'}`;
+        l.textContent = `Filter ${f + 1}`;
+        b.appendChild(l);
         b.addEventListener('click', () => { st.filter = f; renderM0(); });
         list.appendChild(b);
       }
 
-      // weights grid with numbers
       const wg = document.getElementById('m0-filter-weights');
       wg.innerHTML = '';
-      const w = LAB.m0.net.W1.slice(st.filter * 9, st.filter * 9 + 9);
+      const w = st.net.W1.slice(st.filter * 9, st.filter * 9 + 9);
       let mxW = 1e-6;
       for (let i = 0; i < 9; i++) mxW = Math.max(mxW, Math.abs(w[i]));
       for (let i = 0; i < 9; i++) {
         const t = Math.min(1, Math.abs(w[i]) / mxW);
         const d = document.createElement('div');
-        d.className = 'w-11 h-11 rounded-lg flex items-center justify-center font-mono-tech text-[10px] border border-slate-700';
+        d.className = 'w-10 h-10 rounded-lg flex items-center justify-center font-mono-tech text-[10px] border border-slate-700';
         d.style.background = w[i] >= 0 ? `rgba(56,189,248,${0.08 + t * 0.75})` : `rgba(244,63,94,${0.08 + t * 0.75})`;
         d.style.color = t > 0.5 ? '#f8fafc' : '#94a3b8';
         d.textContent = isFinite(w[i]) ? w[i].toFixed(2) : 'NaN';
         wg.appendChild(d);
       }
 
-      // response map for this filter, from the same forward pass
-      m0DrawMatrix(document.getElementById('m0-filter-response'), fp.convRelu[st.filter], 6, {});
+      const resp = ws.c1.subarray(st.filter * D1 * D1, (st.filter + 1) * D1 * D1);
+      m0DrawMatrix(document.getElementById('m0-filter-response'), resp, D1, {});
 
-      // strongest-responding 3×3 region of the input
-      const resp = fp.convRelu[st.filter];
       let bi = 0, bv = -Infinity;
-      for (let i = 0; i < 36; i++) if (resp[i] > bv) { bv = resp[i]; bi = i; }
-      const br = Math.floor(bi / 6), bc = bi % 6;
+      for (let i = 0; i < resp.length; i++) if (resp[i] > bv) { bv = resp[i]; bi = i; }
+      const br = Math.floor(bi / D1), bc = bi % D1;
       const patch = new Float32Array(9);
-      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) patch[r * 3 + c] = st.gray[(br + r) * 8 + (bc + c)];
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+        const ir = br + r - 1, ic = bc + c - 1;
+        patch[r * 3 + c] = (ir >= 0 && ir < D1 && ic >= 0 && ic < D1) ? st.gray[ir * D1 + ic] : 0;
+      }
       m0DrawMatrix(document.getElementById('m0-filter-patch'), patch, 3, { gray: true, showValues: true });
       document.getElementById('m0-filter-patch-caption').textContent =
-        bv > 0.001 ? `rows ${br}–${br + 2}, cols ${bc}–${bc + 2} · response ${bv.toFixed(2)}` : 'no positive response anywhere';
+        bv > 0.001 ? `rows ${Math.max(0, br - 1)}–${br + 1}, cols ${Math.max(0, bc - 1)}–${bc + 1} · response ${bv.toFixed(2)}` : 'no positive response';
 
       document.getElementById('m0-filter-note').textContent = bv > 0.001
-        ? `Filter ${st.filter + 1} responds most strongly to the highlighted patch of your input. These weights were shaped by gradient descent, so any edge-like or blob-like behaviour you notice is something it discovered — not a label anyone assigned to it.`
-        : `Filter ${st.filter + 1} finds nothing it likes in this input: every response is zero or negative, so ReLU flattens the whole map.`;
+        ? `Filter ${st.filter + 1} fires hardest on the highlighted patch. Nobody designed these weights — gradient descent shaped them, so any stroke-like or edge-like behaviour you notice is something it found on its own.`
+        : `Filter ${st.filter + 1} finds nothing it responds to here: every value is negative, so ReLU flattens the map to zero.`;
     }
 
     function m0SyncPlayBtn() {
       const b = document.getElementById('m0-btn-play');
+      if (!b) return;
       b.textContent = LAB.m0.playing ? '❚❚ Pause' : '▶ Play';
       b.setAttribute('aria-pressed', String(LAB.m0.playing));
     }
 
-    // ---- training the model that this screen demonstrates ---------------------
-    function m0TrainModel() {
-      LAB.m0.ready = false;
-      LAB.m0.failed = false;
-      LAB.m0.net = null;
-      m7GenData();
-      m7InitWeights();
-      LAB.m7.lr = 0.02;
-      renderM0();
-      // Train in slices so the first paint is never blocked by the loop.
-      let done = 0;
-      const target = 60;
-      const slice = () => {
-        const end = Math.min(target, done + 12);
-        for (; done < end; done++) m7TrainEpoch();
-        if (LAB.m7.exploded) {
-          LAB.m0.failed = true;
-          LAB.m0.ready = false;
-          renderM0();
-          return;
-        }
-        if (done < target) { setTimeout(slice, 0); return; }
-
-        // Keep a private copy of the trained weights for this screen, then hand
-        // Module 7 back a fresh random network so students still get to watch
-        // it learn (and still have to earn the training challenge themselves).
-        LAB.m0.net = {
-          W1: Float32Array.from(LAB.m7.W1),
-          b1: Float32Array.from(LAB.m7.b1),
-          W2: Float32Array.from(LAB.m7.W2),
-          b2: Float32Array.from(LAB.m7.b2)
-        };
-        LAB.m0.acc = LAB.m7.accHist.length ? LAB.m7.accHist[LAB.m7.accHist.length - 1] : 0;
-        m7InitWeights();
-        LAB.m0.ready = true;
-        renderM0();
-        if (LAB.activeModule === 7) renderM7();
-      };
-      setTimeout(slice, 30);
-    }
-
     // ---- wiring ---------------------------------------------------------------
     function m0Wire() {
-      const cv = document.getElementById('m0-input-canvas');
-      let painting = false, paintVal = 1;
+      // drawing surface
+      const cv = document.getElementById('m0-draw-canvas');
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      let drawing = false, last = null, pending = null;
 
-      const cellFrom = (e) => {
-        const rect = cv.getBoundingClientRect();
-        const pt = e.touches ? e.touches[0] : e;
-        return {
-          r: Math.max(0, Math.min(7, Math.floor(((pt.clientY - rect.top) / rect.height) * 8))),
-          c: Math.max(0, Math.min(7, Math.floor(((pt.clientX - rect.left) / rect.width) * 8)))
-        };
+      const posOf = (e) => {
+        const r = cv.getBoundingClientRect();
+        return { x: (e.clientX - r.left) * (cv.width / r.width), y: (e.clientY - r.top) * (cv.height / r.height) };
       };
-      const paintAt = (r, c, v) => {
-        LAB.m0.gray[r * 8 + c] = v;
-        LAB.m0.outOfDomain = false;
-        LAB.m0.cursor = { r, c };
-        renderM0();
+      const stroke = (a, b) => {
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 20;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      };
+      const schedule = () => {
+        if (pending) return;
+        pending = requestAnimationFrame(() => { pending = null; m0SetInputFromCanvas(cv, 'draw'); LAB.m0.trueLabel = null; });
       };
 
       cv.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         cv.setPointerCapture(e.pointerId);
-        const { r, c } = cellFrom(e);
-        paintVal = LAB.m0.gray[r * 8 + c] > 0.5 ? 0 : 1;
-        painting = true;
-        LAB.m0.cursorVisible = false;
-        paintAt(r, c, paintVal);
+        drawing = true;
+        last = posOf(e);
+        stroke(last, { x: last.x + 0.1, y: last.y + 0.1 });
+        schedule();
       });
       cv.addEventListener('pointermove', (e) => {
-        if (!painting) return;
-        const { r, c } = cellFrom(e);
-        if (LAB.m0.gray[r * 8 + c] !== paintVal) paintAt(r, c, paintVal);
+        if (!drawing) return;
+        const p = posOf(e);
+        stroke(last, p);
+        last = p;
+        schedule();
       });
-      const endPaint = () => { painting = false; };
-      cv.addEventListener('pointerup', endPaint);
-      cv.addEventListener('pointercancel', endPaint);
-      cv.addEventListener('focus', () => { LAB.m0.cursorVisible = true; renderM0(); });
-      cv.addEventListener('blur', () => { LAB.m0.cursorVisible = false; renderM0(); });
-      cv.addEventListener('keydown', (e) => {
-        const cur = LAB.m0.cursor;
-        const moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
-        if (moves[e.key]) {
-          e.preventDefault();
-          cur.r = Math.max(0, Math.min(7, cur.r + moves[e.key][0]));
-          cur.c = Math.max(0, Math.min(7, cur.c + moves[e.key][1]));
-          LAB.m0.cursorVisible = true;
-          renderM0();
-        } else if (e.key === ' ' || e.key === 'Enter') {
-          e.preventDefault();
-          paintAt(cur.r, cur.c, LAB.m0.gray[cur.r * 8 + cur.c] > 0.5 ? 0 : 1);
-          LAB.m0.cursorVisible = true;
-          renderM0();
-        }
-      });
+      const stop = () => { if (drawing) { drawing = false; schedule(); } };
+      cv.addEventListener('pointerup', stop);
+      cv.addEventListener('pointercancel', stop);
+      cv.addEventListener('pointerleave', stop);
 
-      document.getElementById('m0-btn-clear').addEventListener('click', m0Clear);
+      document.getElementById('m0-btn-clear').addEventListener('click', m0ClearDrawing);
+      document.getElementById('m0-btn-random').addEventListener('click', m0RandomTestSample);
 
-      // upload (local only; object URL is revoked as soon as the image decodes)
+      // type any character
+      const typeIn = document.getElementById('m0-type-input');
+      const doType = () => {
+        const v = typeIn.value.trim();
+        if (!v) return;
+        m0TypeCharacter(v[v.length - 1]);
+      };
+      typeIn.addEventListener('input', doType);
+      typeIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doType(); } });
+      document.getElementById('m0-btn-type').addEventListener('click', doType);
+
+      // upload anything
       const fileInput = document.getElementById('m0-file');
       document.getElementById('m0-btn-upload').addEventListener('click', () => fileInput.click());
+      const dz = document.getElementById('m0-dropzone');
+      dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('border-cyan-400'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('border-cyan-400'));
+      dz.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dz.classList.remove('border-cyan-400');
+        const f = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) m0HandleFile(f);
+      });
       fileInput.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        if (!file.type.startsWith('image/')) {
-          document.getElementById('m0-status-text').textContent = 'That file is not an image — try a PNG or JPEG.';
-          return;
-        }
-        if (file.size > 12 * 1024 * 1024) {
-          document.getElementById('m0-status-text').textContent = 'That image is larger than 12 MB — try a smaller one.';
-          return;
-        }
-        const url = URL.createObjectURL(file);
-        const img = new Image();
-        img.onload = () => { URL.revokeObjectURL(url); m0LoadUploaded(img); };
-        img.onerror = () => {
-          URL.revokeObjectURL(url);
-          document.getElementById('m0-status-text').textContent = 'That image could not be decoded.';
-        };
-        img.src = url;
+        const f = e.target.files && e.target.files[0];
+        if (f) m0HandleFile(f);
         fileInput.value = '';
       });
 
+      async function m0HandleFile(file) {
+        const err = document.getElementById('m0-upload-error');
+        err.classList.add('hidden');
+        if (!file.type.startsWith('image/')) {
+          err.textContent = 'That file is not an image. Try PNG, JPEG, GIF, WebP, BMP or SVG.';
+          err.classList.remove('hidden');
+          return;
+        }
+        if (file.size > 25 * 1024 * 1024) {
+          err.textContent = 'That image is larger than 25 MB — try a smaller one.';
+          err.classList.remove('hidden');
+          return;
+        }
+        try {
+          let src;
+          if (window.createImageBitmap && !/svg/.test(file.type)) {
+            src = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => null);
+          }
+          if (!src) {
+            const url = URL.createObjectURL(file);
+            src = await new Promise((res, rej) => {
+              const im = new Image();
+              im.onload = () => { URL.revokeObjectURL(url); res(im); };
+              im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('decode')); };
+              im.src = url;
+            });
+          }
+          const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
+          if (!w || !h) throw new Error('empty');
+          const hold = m0Scratch('upload', w, h);
+          const hctx = hold.getContext('2d', { willReadFrequently: true });
+          hctx.clearRect(0, 0, w, h);
+          hctx.drawImage(src, 0, 0);
+          if (src.close) src.close();
+          LAB.m0.trueLabel = null;
+          m0SetInputFromCanvas(hold, 'upload');
+          m0ShowOriginal(hold);
+        } catch (ex) {
+          err.textContent = 'That image could not be decoded by this browser.';
+          err.classList.remove('hidden');
+        }
+      }
+
       // playback
       document.getElementById('m0-btn-prev').addEventListener('click', () => {
-        LAB.m0.stage = (LAB.m0.stage - 1 + M0_STAGES.length) % M0_STAGES.length;
+        const n = m0Stages(LAB.m0.net ? LAB.m0.net.K : 10).length;
+        LAB.m0.stage = (LAB.m0.stage - 1 + n) % n;
         LAB.m0.playing = false; m0SyncPlayBtn(); renderM0();
       });
       document.getElementById('m0-btn-next').addEventListener('click', () => {
-        LAB.m0.stage = (LAB.m0.stage + 1) % M0_STAGES.length;
+        const n = m0Stages(LAB.m0.net ? LAB.m0.net.K : 10).length;
+        LAB.m0.stage = (LAB.m0.stage + 1) % n;
         LAB.m0.playing = false; m0SyncPlayBtn(); renderM0();
       });
       document.getElementById('m0-btn-play').addEventListener('click', () => {
@@ -4218,19 +4874,44 @@ for each batch:<br/>
       document.getElementById('m0-speed').addEventListener('input', (e) => {
         LAB.m0.speed = parseInt(e.target.value, 10);
       });
-      document.getElementById('m0-btn-reset').addEventListener('click', () => {
-        LAB.m0.stage = 0; LAB.m0.channel = 0; LAB.m0.playing = false;
-        m0SyncPlayBtn(); renderM0();
-      });
 
-      document.getElementById('m0-link-sandbox').addEventListener('click', (e) => {
-        e.preventDefault();
-        switchModule(1);
+      // class set + training controls
+      document.querySelectorAll('.m0-set-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          if (LAB.m0.setKey === b.dataset.m0Set) return;
+          document.querySelectorAll('.m0-set-btn').forEach((o) => {
+            o.className = 'm0-set-btn py-1.5 px-2 rounded-lg text-[11px] font-medium bg-slate-900 text-slate-400 border border-slate-700 cursor-pointer';
+          });
+          b.className = 'm0-set-btn py-1.5 px-2 rounded-lg text-[11px] font-medium bg-cyan-500/20 text-cyan-100 border border-cyan-400/50 cursor-pointer';
+          m0StartTraining(b.dataset.m0Set, false);
+        });
       });
+      document.getElementById('m0-btn-more').addEventListener('click', () => {
+        if (LAB.m0.training || !LAB.m0.net) return;
+        LAB.m0.targetEpochs = LAB.m0.epoch + 12;
+        LAB.m0.training = true;
+        renderM0();
+        m0Pump();
+      });
+      document.getElementById('m0-btn-retrain').addEventListener('click', () => m0StartTraining(LAB.m0.setKey, false));
+
+      document.getElementById('m0-link-sandbox').addEventListener('click', (e) => { e.preventDefault(); switchModule(1); });
       document.querySelectorAll('.m0-goto').forEach((b) => {
         b.addEventListener('click', () => switchModule(parseInt(b.dataset.m0Goto, 10)));
       });
     }
+
+    function m0ShowOriginal(cv) {
+      const box = document.getElementById('m0-original');
+      const ctx = box.getContext('2d');
+      ctx.fillStyle = '#0b1120';
+      ctx.fillRect(0, 0, box.width, box.height);
+      const k = Math.min(box.width / cv.width, box.height / cv.height);
+      const w = cv.width * k, h = cv.height * k;
+      ctx.drawImage(cv, (box.width - w) / 2, (box.height - h) / 2, w, h);
+      document.getElementById('m0-original-wrap').classList.remove('hidden');
+    }
+
 
     // --------------------------------------------------------------------------
     // MODULE 9 LOGIC & RENDERING (IMAGE LAB — YOUR IMAGE THROUGH THE NETWORK)
@@ -5525,11 +6206,12 @@ for each batch:<br/>
       }
 
       // Home: step the forward pass from stage to stage
-      if (LAB.activeModule === 0 && LAB.m0.playing) {
+      if (LAB.activeModule === 0 && LAB.m0.playing && LAB.m0.net) {
         const interval = 1500 / LAB.m0.speed;
         if (now - LAB.m0.lastTick > interval) {
           LAB.m0.lastTick = now;
-          LAB.m0.stage = (LAB.m0.stage + 1) % M0_STAGES.length;
+          const n = m0Stages(LAB.m0.net.K).length;
+          LAB.m0.stage = (LAB.m0.stage + 1) % n;
           renderM0();
         }
       }
@@ -5551,7 +6233,6 @@ for each batch:<br/>
       m9Wire();
       m9LoadSample();
       m0Wire();
-      LAB.m0.gray = m7MakeSample(0).g;   // start on a shape the network knows
       renderM1();
       renderM2();
       renderM3();
@@ -5562,7 +6243,7 @@ for each batch:<br/>
       evaluateChallenges();
       requestAnimationFrame(animateLoop);
       switchModule(0);
-      m0TrainModel();                    // real training, then the demo goes live
+      m0StartTraining('digits', false);  // real training, sliced across frames
     };
   </script>
 </body>

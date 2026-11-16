@@ -4,7 +4,9 @@
 
 An interactive, zero-install course on Convolutional Neural Networks — open the page and learn by doing. Built as a single self-contained HTML file.
 
-The landing screen is a **live forward-pass demo**: draw a shape (or upload a picture) and watch it travel through a real CNN — `Image → Conv → ReLU → MaxPool → Flatten → Dense → Softmax` — inspecting the genuine tensors at every stage. The network is trained in your browser when the page loads; nothing shown is pre-recorded or faked.
+The landing screen is a **live character recogniser**: scribble a digit, type any character, or drop in any image, and watch it travel through a real CNN — `Image → Conv → ReLU → Pool → Conv → ReLU → Pool → Flatten → Dense → Softmax` — inspecting the genuine tensors at every stage.
+
+The network trains itself in your browser on glyphs the browser rasterises in a dozen fonts, so there is no dataset to download and nothing is pre-recorded. It reaches around 95% on held-out digits (85% across all 26 letters). Uploads are auto-cropped, polarity-corrected and centred the way MNIST does it, and when a picture clearly is not a character the page says so instead of inventing a confident answer.
 
 ## The course modules
 
