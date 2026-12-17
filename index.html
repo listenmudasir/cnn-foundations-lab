@@ -119,6 +119,18 @@
       border-color: rgba(56, 189, 248, 0.65);
       color: #e0f2fe;
     }
+    .m0-set-btn { border-radius: 8px; padding: 8px 3px; font-size: 12px; color: #afbed2; font-weight: 600; }
+    .m0-set-btn[aria-pressed="true"] { background: #164e63; color: #cffafe; box-shadow: inset 0 0 0 1px #0e7490; }
+    .m0-set-btn:hover { color: white; }
+    #m0-draw-canvas { aspect-ratio: 1; height: auto; touch-action: none; }
+    #m0-probs:empty { display: none; }
+    #view-mod-0 button:focus-visible { outline: 2px solid #67e8f9; outline-offset: 2px; }
+    #view-mod-0 button:disabled { opacity: .45; cursor: default; }
+    #view-mod-0 section { min-width: 0; }
+    #m0-stage-visual > div { max-width: 100%; }
+    @media(max-width: 1023px) {
+      #view-mod-0 section[aria-labelledby="m0-flow-heading"] { order: 3; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-[#0b1120] text-slate-200">
@@ -227,9 +239,9 @@
 
       <!-- Title -->
       <div class="max-w-3xl">
-        <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Watch a CNN read what you give it</h2>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Draw a character. See how a CNN reads it.</h2>
         <p class="text-sm text-slate-300 mt-2 leading-relaxed">
-          Scribble a character, type one, or drop in any image. It runs through a real convolutional network — trained right here in your browser, on letters the browser draws for itself — and you can open up every stage along the way.
+          Draw one digit, capital letter or math sign. Follow the same 20 × 20 pixels through the layers, then change one stroke and compare the scores.
         </p>
         <div id="m0-model-status" class="mt-3 inline-flex items-center gap-2 text-xs text-slate-400 bg-slate-900/60 border border-slate-700/70 rounded-lg px-3 py-1.5">
           <span class="w-2 h-2 rounded-full bg-slate-500 inline-block" id="m0-status-dot"></span>
@@ -245,37 +257,47 @@
         <!-- INPUT -->
         <section class="lg:col-span-3 calm-card p-5 flex flex-col gap-4" aria-labelledby="m0-input-heading">
           <div>
-            <h3 id="m0-input-heading" class="text-sm font-semibold text-white">1. Give it something to read</h3>
-            <p class="text-xs text-slate-400 mt-1">Draw big and roughly centred — just like writing on paper.</p>
+            <h3 id="m0-input-heading" class="text-sm font-semibold text-white">1. Draw one character</h3>
+            <div class="mt-3 grid grid-cols-4 gap-0.5 bg-slate-950 rounded-xl p-1" role="group" aria-label="Possible answers">
+              <button data-m0-set="auto" class="m0-set-btn" aria-pressed="true">Auto</button>
+              <button data-m0-set="digits" class="m0-set-btn" aria-pressed="false">0–9</button>
+              <button data-m0-set="letters" class="m0-set-btn" aria-pressed="false">A–Z</button>
+              <button data-m0-set="math" class="m0-set-btn" aria-pressed="false">Math</button>
+            </div>
+            <p id="m0-scope" class="text-xs text-slate-300 mt-2"></p>
           </div>
-
           <canvas id="m0-draw-canvas" width="240" height="240"
             class="rounded-xl border border-slate-600 bg-black cursor-crosshair touch-none w-full max-w-[240px] mx-auto"
             aria-label="Drawing area. Draw a character with the mouse or your finger."></canvas>
 
-          <div class="grid grid-cols-2 gap-1.5">
-            <button id="m0-btn-clear" class="py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer">Clear</button>
-            <button id="m0-btn-random" class="py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer">Random test glyph</button>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button id="m0-btn-undo" class="py-2 rounded-lg text-xs bg-slate-900 text-slate-200 border border-slate-700 cursor-pointer" disabled>Undo</button>
+            <button id="m0-btn-clear" class="py-2 rounded-lg text-xs bg-slate-900 text-slate-200 border border-slate-700 cursor-pointer">Clear</button>
+            <button id="m0-btn-random" class="py-2 rounded-lg text-xs bg-cyan-950 text-cyan-100 border border-cyan-800 cursor-pointer">Example</button>
           </div>
+          <div id="m0-quick" class="min-h-[20px] text-sm text-center text-cyan-200 font-medium" role="status"></div>
+          <label class="text-xs text-slate-400 flex gap-3 items-center">Pen width
+            <input id="m0-pen" type="range" min="8" max="26" value="17" class="min-w-0 flex-1 accent-cyan-400">
+          </label>
 
           <!-- type a character -->
           <div class="border-t border-slate-800 pt-3">
-            <label for="m0-type-input" class="text-xs text-slate-400 block mb-1.5">Or type any character</label>
+            <label for="m0-type-input" class="text-xs text-slate-400 block mb-1.5">Or type one character</label>
             <div class="flex gap-1.5">
-              <input id="m0-type-input" type="text" maxlength="2" placeholder="e.g. 7"
+              <input id="m0-type-input" type="text" maxlength="2" autocomplete="off" placeholder="e.g. 7"
                 class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white font-mono-tech text-sm focus:outline-none focus:border-cyan-400" />
               <button id="m0-btn-type" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 cursor-pointer">Render</button>
             </div>
-            <p class="text-[11px] text-slate-500 mt-1">Rendered in a random font, like its training data.</p>
+            <p id="m0-type-note" class="text-[11px] text-slate-400 mt-1" role="status">Typing selects the matching set. Only the pixels reach the CNN.</p>
           </div>
 
           <!-- upload -->
           <div class="border-t border-slate-800 pt-3">
             <div id="m0-dropzone" class="border border-dashed border-slate-600 rounded-xl p-3 text-center transition">
-              <p class="text-xs text-slate-300">Or drop in any image</p>
+              <p class="text-xs text-slate-300">Or drop in a single character</p>
               <button id="m0-btn-upload" class="mt-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 cursor-pointer">Choose a file…</button>
               <input id="m0-file" type="file" accept="image/*" class="hidden" />
-              <p class="text-[10px] text-slate-500 mt-1.5">PNG, JPEG, GIF, WebP, BMP, SVG — any size. Stays on your device.</p>
+              <p class="text-[10px] text-slate-500 mt-1.5">Use a plain background. Up to 25 MB. Stays on your device.</p>
             </div>
             <p id="m0-upload-error" class="hidden text-[11px] text-rose-300 mt-1.5"></p>
           </div>
@@ -298,7 +320,7 @@
         <section class="lg:col-span-6 calm-card p-5 flex flex-col gap-4" aria-labelledby="m0-flow-heading">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h3 id="m0-flow-heading" class="text-sm font-semibold text-white">2. The journey through the network</h3>
+              <h3 id="m0-flow-heading" class="text-sm font-semibold text-white">2. Follow the signal</h3>
               <p class="text-xs text-slate-400 mt-1">Pick any stage to see what goes in and what comes out.</p>
             </div>
             <div class="flex items-center gap-1.5">
@@ -340,8 +362,8 @@
         <!-- PREDICTION -->
         <section class="lg:col-span-3 calm-card p-5 flex flex-col gap-4" aria-labelledby="m0-pred-heading">
           <div>
-            <h3 id="m0-pred-heading" class="text-sm font-semibold text-white">3. The answer</h3>
-            <p class="text-xs text-slate-400 mt-1">Softmax turns the final scores into probabilities adding to 1.</p>
+            <h3 id="m0-pred-heading" class="text-sm font-semibold text-white">3. Compare predictions</h3>
+            <p class="text-xs text-slate-400 mt-1">Softmax shares 100% across the available answers. A high score can still be wrong.</p>
           </div>
 
           <div class="rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-3 text-center">
@@ -349,32 +371,36 @@
             <p id="m0-pred-sub" class="text-[11px] text-slate-400 mt-0.5">draw, type or upload something</p>
           </div>
 
-          <div id="m0-probs" class="flex flex-col gap-2" aria-live="polite"></div>
+          <div id="m0-probs" class="flex flex-col gap-2"></div>
           <div id="m0-domain-note" class="hidden text-[11px] leading-relaxed rounded-lg border px-3 py-2"></div>
+          <details id="m0-margin" class="hidden text-xs leading-relaxed">
+            <summary class="text-cyan-200 cursor-pointer">Why did one score win?</summary>
+            <p id="m0-margin-calc" class="text-slate-300 mt-2"></p>
+            <p class="mt-2 text-slate-400">Softmax preserves the order of the raw scores. Add a stroke, then undo it. Which score moves most? The lab flags uncertainty below 55% or when the lead is under 18 percentage points.</p>
+          </details>
 
-          <!-- training controls -->
-          <div class="border-t border-slate-800 pt-3 flex flex-col gap-2">
-            <p class="text-xs font-medium text-slate-300">What it has learned</p>
-            <div class="grid grid-cols-2 gap-2">
-              <div class="bg-slate-950/80 rounded-lg p-2 border border-slate-800 text-center">
-                <p class="text-[10px] text-slate-500">Epochs</p>
-                <p id="m0-epoch-readout" class="font-mono-tech text-sm text-white">0</p>
-              </div>
-              <div class="bg-slate-950/80 rounded-lg p-2 border border-slate-800 text-center">
-                <p class="text-[10px] text-slate-500">Test accuracy</p>
-                <p id="m0-acc-readout" class="font-mono-tech text-sm text-emerald-300">—</p>
-              </div>
-            </div>
-            <div class="grid grid-cols-2 gap-1.5">
-              <button data-m0-set="digits" class="m0-set-btn py-1.5 px-2 rounded-lg text-[11px] font-medium bg-cyan-500/20 text-cyan-100 border border-cyan-400/50 cursor-pointer">Digits 0–9</button>
-              <button data-m0-set="letters" class="m0-set-btn py-1.5 px-2 rounded-lg text-[11px] font-medium bg-slate-900 text-slate-400 border border-slate-700 cursor-pointer">Letters A–Z</button>
-            </div>
-            <div class="grid grid-cols-2 gap-1.5">
-              <button id="m0-btn-more" class="py-1.5 rounded-lg text-[11px] font-medium bg-slate-900 hover:bg-slate-800 text-emerald-300 border border-slate-700 cursor-pointer">Train 12 more</button>
-              <button id="m0-btn-retrain" class="py-1.5 rounded-lg text-[11px] font-medium bg-slate-900 hover:bg-slate-800 text-rose-300 border border-slate-700 cursor-pointer">Reset &amp; retrain</button>
-            </div>
-            <p class="text-[11px] text-slate-500 leading-relaxed">It learns from glyphs your own browser renders in many fonts, so there is no dataset to download and nothing is precomputed.</p>
+          <div class="border-t border-slate-800 pt-3 text-xs leading-relaxed">
+            <p class="font-semibold text-cyan-200 mb-1">Try a controlled experiment</p>
+            <p class="text-slate-300">Draw a loop. Switch between 0–9 and A–Z without redrawing. Why does the top label change if the first layer stays the same?</p>
+            <details class="mt-2">
+              <summary class="cursor-pointer text-cyan-300">Explain the result</summary>
+              <p class="mt-2 text-slate-300">The same filters see the same pixels. The selected set keeps only certain rows of the final layer. Softmax then divides by a different sum. A loop can mean 0 or O. The pixels alone may not tell us which you intended.</p>
+            </details>
           </div>
+          <details id="m0-experiment" class="border-t border-slate-800 pt-3 text-xs leading-relaxed">
+            <summary class="cursor-pointer font-semibold text-cyan-200">Train a second CNN on fonts</summary>
+            <p class="text-slate-300 mt-2">Select 0–9 or A–Z, draw a character and note the score. Train a fresh model on printed examples. Does accuracy on new printed examples predict how it reads your handwriting?</p>
+            <div class="grid grid-cols-2 gap-2 my-2 text-center">
+              <div class="bg-slate-950 rounded-lg p-2">Epochs<p id="m0-epoch-readout" class="text-white">—</p></div>
+              <div class="bg-slate-950 rounded-lg p-2">Font test<p id="m0-acc-readout" class="text-emerald-300">—</p></div>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="m0-btn-retrain" class="py-2 rounded-lg text-cyan-200 border border-cyan-800">Train on fonts</button>
+              <button id="m0-btn-more" class="py-2 rounded-lg text-slate-200 border border-slate-700">+12 epochs</button>
+              <button id="m0-restore" class="col-span-2 py-2 rounded-lg text-slate-200 border border-slate-700">Restore handwriting model</button>
+            </div>
+            <p class="mt-2 text-slate-400">Both models use the same architecture. Training data, initialization and optimization differ. The font test samples come from the same generator as the training data.</p>
+          </details>
         </section>
       </div>
 
@@ -383,7 +409,7 @@
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 id="m0-filters-heading" class="text-sm font-semibold text-white">Filters in the first convolution layer</h3>
-            <p class="text-xs text-slate-400 mt-1">Six 3×3 weight grids, shaped by gradient descent. Pick one to see what it reacts to in your input.</p>
+            <p class="text-xs text-slate-400 mt-1">Sixteen learned 3×3 filters. Pick one to see what it reacts to in your input.</p>
           </div>
           <a href="#" id="m0-link-sandbox" class="text-xs text-cyan-300 hover:text-cyan-200 underline">Want to edit kernel values? Open the sandbox →</a>
         </div>
@@ -1834,12 +1860,10 @@ for each batch:<br/>
         layers: []
       },
 
-      // Home State: live character recognition demo (its own network, trained
-      // in-page on browser-rendered glyphs — independent of Module 7's model)
+      // Handwriting inference and optional font experiment, independent of Module 7.
       m0: {
-        setKey: 'digits',
-        chars: '0123456789'.split(''),
-        gray: new Float32Array(24 * 24),
+        setKey: 'auto', drawSet: 'auto', chars: [], gray: new Float32Array(20 * 20),
+        fontMode: false, generation: 0, inputVersion: 0, strokes: [],
         source: 'draw',      // 'draw' | 'typed' | 'upload' | 'sample'
         empty: true,
         inverted: false,
@@ -3291,7 +3315,7 @@ for each batch:<br/>
         pb += `<div class="flex items-center gap-2">
           <span class="font-mono-tech text-[10px] w-14 ${isPred ? 'font-bold text-white' : 'text-slate-400'}">${M7_CLASSES[k]}</span>
           <div class="flex-1 h-4 rounded bg-slate-900 border border-slate-800 overflow-hidden">
-            <div class="h-full rounded transition-all duration-300" style="width:${Math.max(2, pct)}%;background:${M7_CLASS_COLORS[k]};opacity:${isPred ? 0.95 : 0.45}"></div>
+            <div class="h-full rounded transition-all duration-300" style="width:${pct}%;background:${M7_CLASS_COLORS[k]};opacity:${isPred ? 0.95 : 0.45}"></div>
           </div>
           <span class="font-mono-tech text-[10px] w-9 text-right ${isPred ? 'font-bold text-white' : 'text-slate-500'}">${pct}%</span>
         </div>`;
@@ -3599,14 +3623,17 @@ for each batch:<br/>
 
     // --------------------------------------------------------------------------
     // HOME: LIVE CHARACTER RECOGNITION DEMO
-    // A real 2-block CNN (24x24 -> Conv6 -> Pool -> Conv12 -> Pool -> Dense) that
-    // is trained in the page on glyphs the browser rasterises itself, so it works
-    // offline and can genuinely read digits, letters, drawings and uploads.
+    // The same forward pass drives the embedded handwriting model and the
+    // optional train-from-scratch experiment on browser fonts.
     // Every number shown comes from one real forward pass; nothing is canned.
     // --------------------------------------------------------------------------
+    // Per-tensor signed int8 parameters generated by tools/train.py.
+    const M0_WEIGHTS = {"labels":"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ+−÷=<>?","arrays":[[0.0258330491584117,"DwoACwQL9QUW6wwOCAwMEAn74vTu6Njo4OHf397aDf8WFhYgBQ4GAQ4AEAsA+gUABPjz+vYIEBciFhoJ4M/h+u7uIg0P/AsOBt3hFfPsJR4R+AX6DwIM9vgHFhX1JAXWI/vW9foD//gA+Pf67AQs2v4Z4v4aqcm3rLCes6eB0Okc4xccDR78C/baFh325RwA"],[0.0033962745366134042,"AAB/LTOyAwAB1yrCK2EAAA=="],[0.012908376108004353,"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"],[0.004632661661763829,"1PEq6+4M/P76wrmBUuC2HvK5r/Uu4vcZv+oJEcbt0UY="],[0.014183338232866423,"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"],[0.008678184719536249,"/Qr8CQEGA+8OBxgf9QcZEgEW/gQTBSL06w8yBPMB9xAqAxQZzPTs6ujmgQ=="]]};
     const M0_RES = 20;        // network input size
     const M0_BOX = 15;        // ink is scaled to fit this box, then centred
     const M0_SETS = {
+      auto: { label: 'Auto', chars: [...M0_WEIGHTS.labels] },
+      math: { label: 'Math', chars: [...'+−×÷=<>'] },
       digits: {
         label: 'Digits 0–9',
         chars: '0123456789'.split(''),
@@ -3634,9 +3661,9 @@ for each batch:<br/>
       return cv;
     }
 
-    // ---- preprocessing: any picture -> a centred 24x24 ink tensor -------------
+    // ---- preprocessing: one character -> a centred 20x20 ink tensor ----------
     // Mirrors the classic MNIST recipe: fix polarity, crop to the ink, scale the
-    // long side into an 18px box, then centre by centre-of-mass. Training glyphs
+    // long side into a 15px box, then centre by centre-of-mass. Training glyphs
     // go through this exact function too, so train and test agree.
     function m0PrepareFromCanvas(srcCv) {
       const cap = 160;
@@ -3650,19 +3677,24 @@ for each batch:<br/>
       wctx.drawImage(srcCv, 0, 0, w, h);
       const d = wctx.getImageData(0, 0, w, h).data;
 
+      // Estimate paper colour from opaque border pixels. On a transparent
+      // background, use the opacity mask, including for black transparent PNGs.
       const g = new Float32Array(w * h);
-      for (let i = 0; i < w * h; i++) {
-        const a = d[i * 4 + 3] / 255;
-        const lum = (0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) / 255;
-        g[i] = lum * a;            // transparent pixels count as background
+      let border = 0, alpha = 0, count = 0;
+      for (let i = 0; i < g.length; i++) {
+        const j = i * 4;
+        g[i] = (0.299 * d[j] + 0.587 * d[j+1] + 0.114 * d[j+2]) / 255;
+        if (i < w || i >= w*(h-1) || i%w === 0 || i%w === w-1) {
+          const a = d[j+3] / 255;
+          border += g[i] * a; alpha += a; count++;
+        }
       }
-
-      // Polarity: if the border is bright, the subject is dark ink on light paper
-      let border = 0, nb = 0;
-      for (let x = 0; x < w; x++) { border += g[x] + g[(h - 1) * w + x]; nb += 2; }
-      for (let y = 0; y < h; y++) { border += g[y * w] + g[y * w + w - 1]; nb += 2; }
-      const inverted = (border / nb) > 0.45;
-      if (inverted) for (let i = 0; i < g.length; i++) g[i] = 1 - g[i];
+      const transparent = alpha < count * 0.25;
+      const inverted = !transparent && border > alpha * 0.45;
+      for (let i = 0; i < g.length; i++) {
+        const a = d[4*i+3] / 255;
+        g[i] = transparent ? a : a * (inverted ? 1-g[i] : g[i]);
+      }
 
       // Normalise contrast so faint scans still register
       let lo = 1, hi = 0;
@@ -3720,8 +3752,9 @@ for each batch:<br/>
       if (sum <= 0) return { gray: out, empty: true, inverted, coverage: 0 };
       cx /= sum; cy /= sum;
 
-      const offX = Math.round(M0_RES / 2 - cx);
-      const offY = Math.round(M0_RES / 2 - cy);
+      // Clamp to preserve off-centre strokes such as the tail of a 7.
+      const offX = Math.max(0, Math.min(M0_RES-tw, Math.floor(M0_RES / 2 - cx)));
+      const offY = Math.max(0, Math.min(M0_RES-th, Math.floor(M0_RES / 2 - cy)));
       let ink = 0;
       for (let y = 0; y < th; y++) {
         for (let x = 0; x < tw; x++) {
@@ -3733,7 +3766,7 @@ for each batch:<br/>
           }
         }
       }
-      return { gray: out, empty: false, inverted, coverage: ink / (M0_RES * M0_RES) };
+      return { gray: out, empty: false, inverted, coverage: ink / (M0_RES * M0_RES), spanPx: Math.max(bw,bh) / scale };
     }
 
     // ---- training data: let the browser draw its own glyphs -------------------
@@ -3824,12 +3857,12 @@ for each batch:<br/>
 
 
     // ---- the network ----------------------------------------------------------
-    // 20x20x1 -> conv 6@3x3 'same' -> ReLU -> pool2 -> 10x10x6
-    //         -> conv 12@3x3 'same' -> ReLU -> pool2 -> 5x5x12 = 300 -> dense K
+    // 20x20x1 -> conv 16@3x3 'same' -> ReLU -> pool2 -> 10x10x6
+    //         -> conv 32@3x3 'same' -> ReLU -> pool2 -> 5x5x32 = 800 -> dense K
     // The 3x3 loops below are split into an interior fast path (all nine taps in
     // range, offsets unrolled) and a generic border path. That split is what
     // makes training fast enough to finish in the page.
-    const C1 = 6, C2 = 12, D1 = 20, D2 = 10, D3 = 5, FLAT = D3 * D3 * C2;
+    const C1 = 16, C2 = 32, D1 = 20, D2 = 10, D3 = 5, FLAT = D3 * D3 * C2;
     const INTERIOR = (D, r, c) => r > 0 && r < D - 1 && c > 0 && c < D - 1;
 
     function m0Randn() {
@@ -3839,7 +3872,7 @@ for each batch:<br/>
       return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
     }
 
-    function m0NewNet(K) {
+    function m0NewNet(K, randomize = true) {
       const net = {
         K,
         W1: new Float32Array(C1 * 9), b1: new Float32Array(C1),
@@ -3849,6 +3882,7 @@ for each batch:<br/>
         vW2: new Float32Array(C2 * C1 * 9), vb2: new Float32Array(C2),
         vW3: new Float32Array(K * FLAT), vb3: new Float32Array(K)
       };
+      if (!randomize) return net;
       for (let i = 0; i < net.W1.length; i++) net.W1[i] = m0Randn() * Math.sqrt(2 / 9);
       for (let i = 0; i < net.W2.length; i++) net.W2[i] = m0Randn() * Math.sqrt(2 / (9 * C1));
       for (let i = 0; i < net.W3.length; i++) net.W3[i] = m0Randn() * Math.sqrt(2 / FLAT);
@@ -4131,6 +4165,45 @@ for each batch:<br/>
       return set.length ? correct / set.length : 0;
     }
 
+    // Decode the six int8 tensors once. Choosing a set selects rows of the
+    // dense layer before softmax. All the convolutional weights stay identical.
+    const m0Weights = M0_WEIGHTS.arrays.map(([scale, text]) => {
+      const bytes = Int8Array.from(atob(text), c => c.charCodeAt(0));
+      return Float32Array.from(bytes, n => n * scale);
+    });
+    const m0Index = ch => M0_WEIGHTS.labels.indexOf(ch === '×' ? 'X' : ch);
+
+    function m0UseModel(key) {
+      const st = LAB.m0;
+      st.generation++;
+      st.training = st.building = st.failed = st.fontMode = false;
+      st.setKey = key;
+      st.chars = M0_SETS[key].chars;
+      st.train = []; st.test = []; st.epoch = 0; st.testAcc = 0;
+      const net = m0NewNet(st.chars.length, false);
+      const [w1,b1,w2,b2,w3,b3] = m0Weights;
+      net.W1.set(w1); net.b1.set(b1);
+      net.W2.set(w2); net.b2.set(b2);
+      st.chars.forEach((ch, k) => {
+        const row = m0Index(ch);
+        net.W3.set(w3.subarray(row * FLAT, (row+1) * FLAT), k * FLAT);
+        net.b3[k] = b3[row];
+      });
+      st.net = net;
+      st.ws = m0NewWorkspace(net.K);
+      st.ready = true;
+      document.querySelectorAll('.m0-set-btn').forEach(b => {
+        b.setAttribute('aria-pressed', String(key === b.dataset.m0Set));
+      });
+      document.getElementById('m0-scope').textContent = {
+        auto: '0–9, A–Z and + − × ÷ = < >. Pick a set for similar shapes.',
+        digits: 'One digit from 0 to 9. Try a 4 with an open or closed top.',
+        letters: 'One capital letter from A to Z. Try changing the crossbar of an A.',
+        math: 'One sign: +  −  ×  ÷  =  <  >. Use separate strokes for the dots.'
+      }[key];
+      renderM0();
+    }
+
     // ---- training, sliced so the page never freezes ---------------------------
     function m0BuildDataset(setKey) {
       const cfg = M0_SETS[setKey];
@@ -4142,25 +4215,27 @@ for each batch:<br/>
       return { train, test, cfg };
     }
 
-    function m0StartTraining(setKey, keepWeights) {
+    function m0StartTraining(setKey) {
       const st = LAB.m0;
+      if (!M0_SETS[setKey].perTrain || st.training || st.building) return;
+      const generation = ++st.generation;
+      st.drawSet = setKey;
+      st.fontMode = true;
+      st.ready = false;
+      st.epoch = 0; st.testAcc = 0;
       st.setKey = setKey;
       st.building = true;
       st.failed = false;
       renderM0();
       // Build the dataset next tick so the "generating" message can paint first
       setTimeout(() => {
+        if (generation !== st.generation) return;
         const { train, test, cfg } = m0BuildDataset(setKey);
         st.train = train;
         st.test = test;
         st.chars = cfg.chars;
-        if (!keepWeights || !st.net || st.net.K !== cfg.chars.length) {
-          st.net = m0NewNet(cfg.chars.length);
-          st.ws = m0NewWorkspace(cfg.chars.length);
-          st.epoch = 0;
-          st.trainAcc = 0;
-          st.testAcc = 0;
-        }
+        st.net = m0NewNet(cfg.chars.length);
+        st.ws = m0NewWorkspace(cfg.chars.length);
         st.targetEpochs = (st.epoch || 0) + cfg.epochs;
         st.order = train.map((_, i) => i);
         st.cursor = 0;
@@ -4187,14 +4262,14 @@ for each batch:<br/>
       setTimeout(run, 0);
     }
 
-    // Runs inside the animation loop with a time budget, so training progresses
+    // Run with a time budget so training progresses
     // without blocking drawing, clicking or scrolling.
     function m0TrainSlice(budgetMs) {
       const st = LAB.m0;
       if (!st.training || !st.net) return;
       const t0 = performance.now();
       const batch = 12;
-      const lr = 0.012;   // tuned empirically: 0.07 with momentum 0.9 collapses the net
+      const lr = 0.006;
 
       while (performance.now() - t0 < budgetMs) {
         if (st.cursor === 0) {
@@ -4240,45 +4315,87 @@ for each batch:<br/>
     }
 
     // ---- input sources --------------------------------------------------------
-    function m0SetInputFromCanvas(cv, source) {
-      const prep = m0PrepareFromCanvas(cv);
-      LAB.m0.gray = prep.gray;
-      LAB.m0.source = source;
-      LAB.m0.empty = prep.empty;
-      LAB.m0.coverage = prep.coverage;
-      LAB.m0.inverted = prep.inverted;
-      renderM0();
-    }
-
-    function m0TypeCharacter(ch) {
-      if (!ch) return;
-      m0SetInputFromCanvas(m0RenderGlyph(ch), 'typed');
-      LAB.m0.typedChar = ch;
-    }
-
-    function m0RandomTestSample() {
+    function m0SetInputFromCanvas(cv, source, label = null) {
       const st = LAB.m0;
-      if (!st.test || !st.test.length) return;
-      const s = st.test[(Math.random() * st.test.length) | 0];
-      st.gray = Float32Array.from(s.g);
-      st.source = 'sample';
-      st.trueLabel = s.y;
-      st.empty = false;
+      // A typed character can select a temporary alphabet. Restore the
+      // learner's last explicit choice when they return to drawing or uploads.
+      if ((source === 'draw' || source === 'upload') && st.setKey !== st.drawSet) {
+        m0UseModel(st.drawSet);
+      }
+      st.inputVersion++;
+      st.trueLabel = label;
+      st.source = source;
+      if (source !== 'draw') {
+        st.strokes = [];
+        document.getElementById('m0-btn-undo').disabled = true;
+        const pad = document.getElementById('m0-draw-canvas');
+        const ctx = pad.getContext('2d');
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(0, 0, pad.width, pad.height);
+        const scl = Math.min(pad.width / cv.width, pad.height / cv.height);
+        ctx.drawImage(cv, (pad.width-cv.width*scl)/2, (pad.height-cv.height*scl)/2, cv.width*scl, cv.height*scl);
+      }
+      const prep = m0PrepareFromCanvas(cv);
+      // A tap expands into a full-size blob after rescaling. Wait for more
+      // ink, keeping the dot on the pad for multi-stroke signs such as ÷.
+      st.shortMark = source === 'draw' && !prep.empty && prep.spanPx < 30;
+      if (st.shortMark) {
+        prep.gray.fill(0);
+        prep.empty = true;
+      }
+      Object.assign(st, prep);
+      document.getElementById('m0-original-wrap').classList.add('hidden');
+      document.getElementById('m0-upload-error').classList.add('hidden');
       renderM0();
     }
 
-    function m0ClearDrawing() {
-      const cv = document.getElementById('m0-draw-canvas');
+    function m0TypeCharacter(raw, example = false) {
+      const st = LAB.m0;
+      const note = document.getElementById('m0-type-note');
+      const ch = raw === '-' ? '−' : raw === '*' ? '×' : raw.toUpperCase();
+      const key = ['digits', 'letters', 'math'].find(k => M0_SETS[k].chars.includes(ch));
+      if (!key || raw.length !== 1) {
+        m0ClearDrawing(false);
+        note.textContent = 'Use one digit, A–Z or + − × ÷ = < >. Lowercase is converted to capitals.';
+        return;
+      }
+      if (!example && st.setKey !== key) m0UseModel(key);
+      note.textContent = example ? 'Printed example. Draw to replace it.' : 'Rendered as ' + ch + '. Only the pixels reach the CNN.';
+      // Render a stable, unclipped glyph. Random fonts are for the training experiment.
+      const cv = m0Scratch('typed', 160, 160);
       const ctx = cv.getContext('2d');
-      ctx.fillStyle = '#000';
-      ctx.fillRect(0, 0, cv.width, cv.height);
-      LAB.m0.gray = new Float32Array(M0_RES * M0_RES);
-      LAB.m0.source = 'draw';
-      LAB.m0.empty = true;
-      LAB.m0.trueLabel = null;
-      renderM0();
+      ctx.fillStyle = '#000'; ctx.fillRect(0,0,160,160);
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = 'bold 108px Arial, sans-serif';
+      ctx.fillText(ch,80,84);
+      m0SetInputFromCanvas(cv, example ? 'sample' : 'typed', ch);
     }
 
+    function m0PrintedExample() {
+      const st = LAB.m0;
+      const pool = st.chars.filter(c => c !== '?' && c !== st.trueLabel);
+      document.getElementById('m0-type-input').value = '';
+      m0TypeCharacter(pool[Math.floor(Math.random()*pool.length)], true);
+    }
+
+    function m0ResetPad() {
+      const pad = document.getElementById('m0-draw-canvas');
+      const ctx = pad.getContext('2d');
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, pad.width, pad.height);
+    }
+
+    function m0ClearDrawing(resetType = true) {
+      m0ResetPad();
+      const st = LAB.m0;
+      st.strokes = [];
+      if (resetType) {
+        document.getElementById('m0-type-input').value = '';
+        document.getElementById('m0-type-note').textContent = 'Typing selects the matching set. Only the pixels reach the CNN.';
+      }
+      document.getElementById('m0-btn-undo').disabled = true;
+      m0SetInputFromCanvas(document.getElementById('m0-draw-canvas'), 'draw');
+    }
 
     // ---- shared drawing helpers ----------------------------------------------
     function m0DrawMatrix(canvas, data, dim, opts) {
@@ -4327,34 +4444,34 @@ for each batch:<br/>
       const dense = (FLAT + 1) * K;
       return [
         { key: 'input', name: 'Input', shapeIn: '—', shapeOut: '20 × 20 × 1', params: 0, acts: 400,
-          desc: 'Your picture, cleaned up: cropped to the ink, scaled to a fixed size, centred, and turned into 400 numbers between 0 and 1.',
+          desc: 'We crop the ink, fit its longer side into 15 pixels and centre it by ink mass. Each brightness is a number from 0 to 1.',
           formula: 'Shapes are written height × width × channels.\n20 × 20 with 1 channel (grayscale) = 400 values.' },
-        { key: 'conv1', name: 'Conv 1', shapeIn: '20 × 20 × 1', shapeOut: '20 × 20 × 6', params: (9 + 1) * C1, acts: 2400,
-          desc: 'Six 3×3 filters sweep the whole image. Each reports how strongly its little pattern — a stroke at some angle, an end, a curve — appears at every position.',
-          formula: 'out = floor((in + 2·padding − dilation·(kernel − 1) − 1) / stride + 1)\n    = floor((20 + 2·1 − 1·(3 − 1) − 1) / 1 + 1) = 20\nParameters = (3·3·1 + 1) × 6 = 60' },
-        { key: 'relu1', name: 'ReLU', shapeIn: '20 × 20 × 6', shapeOut: '20 × 20 × 6', params: 0, acts: 2400,
+        { key: 'conv1', name: 'Conv 1', shapeIn: '20 × 20 × 1', shapeOut: '20 × 20 × 16', params: (9 + 1) * C1, acts: 6400,
+          desc: 'Sixteen 3×3 filters sweep the whole image. Each reports how strongly its little pattern — a stroke at some angle, an end, a curve — appears at every position.',
+          formula: 'out = floor((in + 2·padding − dilation·(kernel − 1) − 1) / stride + 1)\n    = floor((20 + 2·1 − 1·(3 − 1) − 1) / 1 + 1) = 20\nParameters = (3·3·1 + 1) × 16 = 160' },
+        { key: 'relu1', name: 'ReLU', shapeIn: '20 × 20 × 16', shapeOut: '20 × 20 × 16', params: 0, acts: 6400,
           desc: 'Negative responses are set to 0, so only evidence that a pattern is present survives.',
           formula: 'f(x) = max(0, x), applied to every value.\nShape unchanged.' },
-        { key: 'pool1', name: 'Pool 1', shapeIn: '20 × 20 × 6', shapeOut: '10 × 10 × 6', params: 0, acts: 600,
-          desc: 'Each 2×2 block keeps only its strongest value. The map halves in size, and small wobbles in your handwriting stop mattering.',
+        { key: 'pool1', name: 'Pool 1', shapeIn: '20 × 20 × 16', shapeOut: '10 × 10 × 16', params: 0, acts: 1600,
+          desc: 'Each 2×2 block keeps only its strongest value. The map halves in size, and a small shift can still change which value wins.',
           formula: 'out = floor((20 + 2·0 − 1·(2 − 1) − 1) / 2 + 1) = 10\nWindow 2 × 2, stride 2, max operation.' },
-        { key: 'conv2', name: 'Conv 2', shapeIn: '10 × 10 × 6', shapeOut: '10 × 10 × 12', params: (9 * C1 + 1) * C2, acts: 1200,
-          desc: 'Twelve more filters, but these look at all six earlier maps at once — so they can react to combinations, like "a curve above a vertical stroke".',
-          formula: 'out = floor((10 + 2·1 − 1·(3 − 1) − 1) / 1 + 1) = 10\nParameters = (3·3·6 + 1) × 12 = 660\nEach filter now has depth 6 to match its input.' },
-        { key: 'relu2', name: 'ReLU', shapeIn: '10 × 10 × 12', shapeOut: '10 × 10 × 12', params: 0, acts: 1200,
+        { key: 'conv2', name: 'Conv 2', shapeIn: '10 × 10 × 16', shapeOut: '10 × 10 × 32', params: (9 * C1 + 1) * C2, acts: 3200,
+          desc: '32 filters look at all 16 earlier maps at once — so they can react to combinations, like "a curve above a vertical stroke".',
+          formula: 'out = floor((10 + 2·1 − 1·(3 − 1) − 1) / 1 + 1) = 10\nParameters = (3·3·16 + 1) × 32 = 4640\nEach filter now has depth 16 to match its input.' },
+        { key: 'relu2', name: 'ReLU', shapeIn: '10 × 10 × 32', shapeOut: '10 × 10 × 32', params: 0, acts: 3200,
           desc: 'Negatives clipped to 0 again. Stacking conv → ReLU twice is what lets the network describe shapes a single layer never could.',
-          formula: 'f(x) = max(0, x).\nWithout this, two stacked convolutions would collapse into one linear operation.' },
-        { key: 'pool2', name: 'Pool 2', shapeIn: '10 × 10 × 12', shapeOut: '5 × 5 × 12', params: 0, acts: 300,
+          formula: 'f(x) = max(0, x).\nFor example, −2 becomes 0 while 0.7 stays 0.7.' },
+        { key: 'pool2', name: 'Pool 2', shapeIn: '10 × 10 × 32', shapeOut: '5 × 5 × 32', params: 0, acts: FLAT,
           desc: 'Halved once more. Each remaining cell now summarises a large chunk of the original image.',
           formula: 'out = floor((10 + 2·0 − 1·(2 − 1) − 1) / 2 + 1) = 5' },
-        { key: 'flatten', name: 'Flatten', shapeIn: '5 × 5 × 12', shapeOut: String(FLAT), params: 0, acts: FLAT,
-          desc: 'The twelve small maps are unrolled into one long list so an ordinary layer can read them.',
-          formula: '5 · 5 · 12 = 300 values.\nThe count never changes — only the arrangement does.' },
+        { key: 'flatten', name: 'Flatten', shapeIn: '5 × 5 × 32', shapeOut: String(FLAT), params: 0, acts: FLAT,
+          desc: 'The 32 small maps are unrolled into one long list so an ordinary layer can read them.',
+          formula: '5 · 5 · 32 = 800 values.\nThe count never changes — only the arrangement does.' },
         { key: 'dense', name: 'Dense', shapeIn: String(FLAT), shapeOut: String(K), params: dense, acts: K,
-          desc: `All 300 values vote, each with its own weight, on every one of the ${K} characters. The result is ${K} raw scores.`,
-          formula: `score_k = Σ_j W[k, j] · x_j + b_k\nParameters = (300 + 1) × ${K} = ${dense}` },
+          desc: `All 800 values vote, each with its own weight, on every one of the ${K} characters. The result is ${K} raw scores.`,
+          formula: `score_k = Σ_j W[k, j] · x_j + b_k\nParameters = (800 + 1) × ${K} = ${dense}` },
         { key: 'softmax', name: 'Softmax', shapeIn: String(K), shapeOut: String(K), params: 0, acts: K,
-          desc: 'The scores become probabilities that add up to 1. The largest one is the network’s answer.',
+          desc: 'The scores become probabilities that add up to 1. Even an unfamiliar input gets a top score. Compare the runner-up before trusting it.',
           formula: 'p_k = exp(score_k − max(score)) / Σ_j exp(score_j − max(score))\nSubtracting the maximum first prevents overflow.' }
       ];
     }
@@ -4383,7 +4500,7 @@ for each batch:<br/>
       const barWrap = document.getElementById('m0-progress');
       if (st.failed) {
         dot.className = 'w-2 h-2 rounded-full bg-rose-400 inline-block';
-        txt.textContent = 'Training went unstable and the weights became invalid. Press “Reset & retrain”.';
+        txt.textContent = 'Training went unstable and the weights became invalid. Restore the handwriting model or train again.';
         barWrap.classList.add('hidden');
       } else if (st.building) {
         dot.className = 'w-2 h-2 rounded-full bg-amber-400 inline-block animate-pulse';
@@ -4398,8 +4515,9 @@ for each batch:<br/>
       } else if (st.ready) {
         dot.className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block';
         const p = st.net ? (C1 * 9 + C1 + C2 * C1 * 9 + C2 + st.net.K * FLAT + st.net.K) : 0;
-        txt.textContent = `Ready — ${p.toLocaleString()} parameters, trained here on ${st.train.length} glyphs, ` +
-          `${Math.round(st.testAcc * 100)}% correct on ${st.test.length} it had never seen.`;
+        txt.textContent = st.fontMode
+          ? `Font experiment · ${st.train.length} training glyphs · ${Math.round(st.testAcc * 100)}% on ${st.test.length} new printed examples`
+          : `Ready · EMNIST handwriting + synthetic examples · ${p.toLocaleString()} active parameters · runs locally`;
         barWrap.classList.add('hidden');
       } else {
         dot.className = 'w-2 h-2 rounded-full bg-slate-500 inline-block';
@@ -4407,16 +4525,26 @@ for each batch:<br/>
         barWrap.classList.add('hidden');
       }
 
-      document.getElementById('m0-epoch-readout').textContent = st.epoch || 0;
-      document.getElementById('m0-acc-readout').textContent = st.ready ? `${Math.round(st.testAcc * 100)}%` : '—';
+      document.getElementById('m0-epoch-readout').textContent = st.fontMode ? st.epoch : '—';
+      document.getElementById('m0-btn-retrain').disabled = !M0_SETS[st.setKey].perTrain || st.building || st.training;
+      document.getElementById('m0-btn-more').disabled = !st.fontMode || !st.ready || st.training || st.failed;
+      document.getElementById('m0-restore').disabled = !st.fontMode;
+      document.getElementById('m0-acc-readout').textContent = st.ready && st.fontMode ? `${Math.round(st.testAcc * 100)}%` : '—';
 
       // what the network actually sees
       m0DrawMatrix(document.getElementById('m0-seen'), st.gray, M0_RES, { gray: true });
       const seenNote = document.getElementById('m0-seen-note');
-      if (st.empty) seenNote.textContent = 'nothing to read yet';
+      if (st.shortMark) seenNote.textContent = 'waiting for more ink';
+      else if (st.empty) seenNote.textContent = 'nothing to read yet';
       else if (st.inverted && st.source === 'upload') seenNote.textContent = 'dark ink on light paper — colours flipped for you';
       else seenNote.textContent = 'cropped, scaled and centred';
 
+      if (!st.ready || st.failed) {
+        document.getElementById('m0-margin').classList.add('hidden');
+        document.getElementById('m0-quick').textContent = '';
+        document.getElementById('m0-pred-sub').textContent = '';
+        document.getElementById('m0-domain-note').className = 'hidden';
+      }
       if (!st.net || (!st.ready && !st.failed)) {
         document.getElementById('m0-probs').innerHTML =
           '<p class="text-xs text-slate-500">Waiting for the first few training epochs…</p>';
@@ -4484,7 +4612,7 @@ for each batch:<br/>
 
       const labelled = (node, cap, sub) => {
         const w = document.createElement('div');
-        w.className = 'flex flex-col items-center gap-1.5';
+        w.className = 'flex flex-col items-center gap-1.5 w-full';
         const t = document.createElement('p');
         t.className = 'text-xs font-medium text-slate-300';
         t.textContent = cap;
@@ -4506,7 +4634,7 @@ for each batch:<br/>
         const t2 = m0StageTensor(stage.key, ws, st.channel);
         // show all channels as a filmstrip plus the selected one enlarged
         const strip2 = document.createElement('div');
-        strip2.className = 'flex flex-wrap gap-1.5 justify-center max-w-[300px]';
+        strip2.className = 'flex flex-wrap gap-1.5 justify-center max-w-[440px]';
         for (let c = 0; c < tensor.channels; c++) {
           const tc = m0StageTensor(stage.key, ws, c);
           const mini = m0MiniCanvas(tc.data, tc.dim, 44, { signed: tc.signed });
@@ -4522,18 +4650,18 @@ for each batch:<br/>
         vis.appendChild(labelled(strip2, `All ${tensor.channels} channels`, 'click to select'));
       } else if (stage.key === 'flatten') {
         const row = document.createElement('div');
-        row.className = 'grid gap-[2px] max-w-[460px]';
-        row.style.gridTemplateColumns = 'repeat(20, minmax(0, 1fr))';
+        row.className = 'grid gap-[2px] w-full max-w-[460px]';
+        row.style.gridTemplateColumns = 'repeat(40, minmax(3px, 1fr))';
         let mx = 1e-6;
         for (let i = 0; i < FLAT; i++) mx = Math.max(mx, ws.p2[i]);
         for (let i = 0; i < FLAT; i++) {
           const d = document.createElement('div');
-          d.className = 'h-4 rounded-[2px]';
+          d.className = 'h-2 rounded-[2px]';
           d.style.background = `rgba(52, 211, 153, ${0.06 + Math.min(1, ws.p2[i] / mx) * 0.9})`;
           d.title = `value ${i}: ${ws.p2[i].toFixed(3)}`;
           row.appendChild(d);
         }
-        vis.appendChild(labelled(row, 'The same 300 numbers, in one row', '300'));
+        vis.appendChild(labelled(row, '800 values in channel order', '40 columns for display'));
       } else {
         const isSoft = stage.key === 'softmax';
         const vals = isSoft ? ws.probs : ws.logits;
@@ -4549,7 +4677,7 @@ for each batch:<br/>
           row.innerHTML = `
             <span class="font-mono-tech text-sm w-6 text-slate-200">${st.chars[k]}</span>
             <div class="flex-1 h-4 rounded bg-slate-900 border border-slate-800 overflow-hidden">
-              <div class="h-full" style="width:${Math.max(2, pct)}%;background:#38bdf8;opacity:.75"></div>
+              <div class="h-full" style="width:${pct}%;background:#38bdf8;opacity:.75"></div>
             </div>
             <span class="font-mono-tech text-[11px] w-14 text-right text-slate-400">${isSoft ? (v * 100).toFixed(1) + '%' : v.toFixed(2)}</span>`;
           box.appendChild(row);
@@ -4601,42 +4729,46 @@ for each batch:<br/>
       const wrap = document.getElementById('m0-probs');
       const note = document.getElementById('m0-domain-note');
 
-      if (!finite) {
-        topEl.textContent = 'unavailable';
-        topEl.className = 'text-3xl font-bold text-rose-300';
-        subEl.textContent = 'the forward pass produced invalid numbers';
-        wrap.innerHTML = '';
-        note.className = 'hidden';
+      const quick = document.getElementById('m0-quick');
+      note.className = 'hidden';
+      document.getElementById('m0-margin').classList.toggle('hidden', st.empty || !finite);
+      wrap.replaceChildren();
+      if (st.empty || !finite) {
+        topEl.textContent = '—';
+        subEl.textContent = finite ? 'Waiting for a stroke' : 'No valid scores. Reset the model.';
+        quick.textContent = st.shortMark ? 'Add a longer stroke' : '';
         return;
       }
-
-      let best = 0;
-      for (let k = 1; k < probs.length; k++) if (probs[k] > probs[best]) best = k;
+      const ranking = Array.from(probs.keys()).sort((a,b) => probs[b] - probs[a]);
+      const [best, second] = ranking;
       const conf = probs[best];
-
-      if (st.empty) {
-        topEl.textContent = '—';
-        topEl.className = 'text-3xl font-bold text-slate-600';
-        subEl.textContent = 'draw, type or upload something';
-      } else {
-        topEl.textContent = st.chars[best];
-        topEl.className = 'text-3xl font-bold text-white';
-        subEl.textContent = `${(conf * 100).toFixed(1)}% confident`;
-      }
-
+      const ch = st.chars[best];
+      const other = ch === '?' || st.coverage > 0.47 || st.coverage < 0.014;
+      const close = conf < .55 || conf - probs[second] < .18;
+      const alias = st.setKey === 'auto' && ({X:'×', O:'0', '0':'O', I:'1', '1':'I'})[ch];
+      const display = alias ? ch + ' / ' + alias : ch;
+      const label = other ? 'No match' : close && !alias ? ch + ' or ' + st.chars[second] : display;
+      const score = conf >= .9995 ? '>99.9%' : (conf*100).toFixed(1) + '%';
+      topEl.textContent = label;
+      topEl.className = 'text-2xl font-bold ' + (other || close ? 'text-amber-200' : 'text-white');
+      subEl.textContent = other ? 'Try one clear character' :
+        (close ? 'Uncertain · ' : '') + ch + ' scored ' + score + (alias ? ' · choose a set' : '');
+      quick.textContent = other ? 'No clear match' : (close ? 'Uncertain · ' : 'Prediction · ') + label;
+      const lead = (probs[best] - probs[second]) * 100;
+      document.getElementById('m0-margin-calc').textContent =
+        `Dense gives ${ch} a raw score of ${ws.logits[best].toFixed(2)} and ${st.chars[second]} a score of ${ws.logits[second].toFixed(2)}. After softmax the gap is ${lead.toFixed(1)} percentage points. These scores compare available classes. Accuracy measures how often predictions match labels on a test set.`;
       // ranked probabilities, top 6
-      const order = Array.from(probs.keys()).sort((a, b) => probs[b] - probs[a]).slice(0, 6);
-      wrap.innerHTML = '';
+      const order = ranking.slice(0, 6);
       order.forEach((k) => {
         const row = document.createElement('div');
         row.className = 'flex items-center gap-2';
-        const isTop = k === best && !st.empty;
+        const isTop = k === best && !other && !close;
         row.innerHTML = `
           <span class="font-mono-tech text-sm w-5 ${isTop ? 'text-white font-bold' : 'text-slate-400'}">${st.chars[k]}</span>
           <div class="flex-1 h-3 rounded-full bg-slate-900 border border-slate-800 overflow-hidden">
-            <div class="h-full rounded-full transition-all duration-300" style="width:${Math.max(1, probs[k] * 100)}%;background:${isTop ? '#34d399' : '#38bdf8'};opacity:${isTop ? 0.95 : 0.45}"></div>
+            <div class="h-full rounded-full transition-all duration-300" style="width:${probs[k] * 100}%;background:${isTop ? '#34d399' : '#38bdf8'};opacity:${isTop ? 0.95 : 0.45}"></div>
           </div>
-          <span class="font-mono-tech text-[11px] w-12 text-right ${isTop ? 'text-emerald-300' : 'text-slate-500'}">${(probs[k] * 100).toFixed(1)}%</span>`;
+          <span class="font-mono-tech text-[11px] w-14 text-right ${isTop ? 'text-emerald-300' : 'text-slate-400'}">${k === best ? score : probs[k] < .0005 ? '&lt;0.1%' : (probs[k] * 100).toFixed(1)+'%'}</span>`;
         wrap.appendChild(row);
       });
       const sum = Array.from(probs).reduce((a, b) => a + b, 0);
@@ -4645,30 +4777,26 @@ for each batch:<br/>
       tot.textContent = `showing top ${order.length} of ${probs.length} · all ${probs.length} sum to ${sum.toFixed(3)}`;
       wrap.appendChild(tot);
 
-      // honest confidence / domain messaging
-      if (st.empty) {
-        note.className = 'text-[11px] leading-relaxed rounded-lg border px-3 py-2 border-slate-700 bg-slate-900/60 text-slate-400';
-        note.textContent = 'Nothing has been drawn yet, so the network has no evidence to go on.';
-      } else if (st.coverage > 0.33 && st.source !== 'sample') {
-        // Characters leave thin strokes; a photo fills the frame. Softmax will
-        // still answer confidently, so say plainly that the input looks wrong.
-        note.className = 'text-[11px] leading-relaxed rounded-lg border px-3 py-2 border-amber-500/40 bg-amber-950/30 text-amber-200';
-        note.textContent = `This probably is not a character. It covers ${Math.round(st.coverage * 100)}% of the frame, where letters and digits leave thin strokes covering roughly 8–30%. The network has no "none of these" option, so it still names its closest match above — ignore it.`;
-      } else if (conf < 0.4) {
-        note.className = 'text-[11px] leading-relaxed rounded-lg border px-3 py-2 border-amber-500/40 bg-amber-950/30 text-amber-200';
-        note.textContent = `No strong match. The network only knows ${M0_SETS[st.setKey].label.toLowerCase()}, and this does not look much like any of them — so treat the ranking above as a weak guess, not a reading.`;
-      } else if (st.source === 'upload') {
-        note.className = 'text-[11px] leading-relaxed rounded-lg border px-3 py-2 border-slate-700 bg-slate-900/60 text-slate-300';
-        note.textContent = `Uploaded pictures are cropped to their darkest region and squeezed into ${M0_RES}×${M0_RES}. If your image is not one of the ${M0_SETS[st.setKey].label.toLowerCase()}, this answer is meaningless by construction — the network has no "none of these" option.`;
-      } else if (st.source === 'sample' && st.trueLabel != null) {
-        const right = st.trueLabel === best;
-        note.className = `text-[11px] leading-relaxed rounded-lg border px-3 py-2 ${right ? 'border-emerald-500/40 bg-emerald-950/30 text-emerald-200' : 'border-rose-500/40 bg-rose-950/30 text-rose-200'}`;
-        note.textContent = right
-          ? `Correct — this held-out sample really is "${st.chars[st.trueLabel]}".`
-          : `Wrong — this one is actually "${st.chars[st.trueLabel]}". Misses like this are why test accuracy is not 100%.`;
-      } else {
-        note.className = 'hidden';
+      // These warnings are presentation rules, never corrections to the CNN.
+      const hints = [];
+      if (other) hints.push('This looks unlike a single supported character. The bars still show the raw ranking.');
+      else if (close) hints.push('The top scores are close or weak. Try a narrower set or a clearer stroke.');
+      if (st.trueLabel) {
+        if (!st.chars.includes(st.trueLabel)) hints.push('The printed label is outside this set. Try Auto.');
+        else hints.push(`Printed label: ${st.trueLabel}. The top prediction ${st.trueLabel === ch ? 'matches' : 'differs'}.`);
       }
+      if (close && alias) hints.push('The next highest score belongs to ' + st.chars[second] + '.');
+      if (st.fontMode) hints.push('This model has only seen printed characters. Restore the handwriting model to compare.');
+      else if (st.setKey === 'auto') {
+        const pair = ['0O', '1I', '2Z', '5S', '8B', '6G'].find(p => p.includes(ch));
+        if (pair) hints.push(`${pair[0]} and ${pair[1]} can look alike. Select 0–9 or A–Z to supply context.`);
+        if (ch === 'X') hints.push('X and × share a shape. Choose Math or A–Z to give it meaning.');
+        hints.push('The ? class learned from scribbles and punctuation. Some unfamiliar marks can still score highly.');
+      } else hints.push('Only ' + M0_SETS[st.setKey].label + ' can win. Use Auto if the drawing is outside this set.');
+      if (st.source === 'upload') hints.push('Check the 20 × 20 preview for background clutter.');
+      note.className = 'text-xs leading-relaxed rounded-lg border px-3 py-2 ' +
+        (other || close ? 'border-amber-500/40 bg-amber-950/30 text-amber-200' : 'border-slate-700 bg-slate-900 text-slate-300');
+      note.textContent = hints.join(' ');
     }
 
     function m0RenderFilters(ws) {
@@ -4720,9 +4848,10 @@ for each batch:<br/>
       document.getElementById('m0-filter-patch-caption').textContent =
         bv > 0.001 ? `rows ${Math.max(0, br - 1)}–${br + 1}, cols ${Math.max(0, bc - 1)}–${bc + 1} · response ${bv.toFixed(2)}` : 'no positive response';
 
-      document.getElementById('m0-filter-note').textContent = bv > 0.001
-        ? `Filter ${st.filter + 1} fires hardest on the highlighted patch. Nobody designed these weights — gradient descent shaped them, so any stroke-like or edge-like behaviour you notice is something it found on its own.`
-        : `Filter ${st.filter + 1} finds nothing it responds to here: every value is negative, so ReLU flattens the map to zero.`;
+      const bias = st.net.b1[st.filter];
+      const dot = patch.reduce((sum, v, i) => sum + v * w[i], 0);
+      document.getElementById('m0-filter-note').textContent =
+        `Multiply each patch pixel by its matching weight and add the nine products. At row ${br}, column ${bc} (zero-based), filter ${st.filter + 1} gives ReLU(${dot.toFixed(3)} + bias ${bias.toFixed(3)}) = ${bv.toFixed(3)}. Displayed values are rounded. Outside the image, pixels are zero.`;
     }
 
     function m0SyncPlayBtn() {
@@ -4739,56 +4868,76 @@ for each batch:<br/>
       const ctx = cv.getContext('2d', { willReadFrequently: true });
       ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, cv.width, cv.height);
-      let drawing = false, last = null, pending = null;
-
-      const posOf = (e) => {
+      const st = LAB.m0;
+      const undo = document.getElementById('m0-btn-undo');
+      let pointer = null, last;
+      const posOf = e => {
         const r = cv.getBoundingClientRect();
-        return { x: (e.clientX - r.left) * (cv.width / r.width), y: (e.clientY - r.top) * (cv.height / r.height) };
+        return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height];
       };
-      const stroke = (a, b) => {
+      const stroke = point => {
         ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 20;
+        ctx.lineWidth = Number(document.getElementById('m0-pen').value);
         ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
         ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
+        ctx.moveTo(...last);
+        ctx.lineTo(...point);
         ctx.stroke();
+        last = point;
       };
-      const schedule = () => {
-        if (pending) return;
-        pending = requestAnimationFrame(() => { pending = null; m0SetInputFromCanvas(cv, 'draw'); LAB.m0.trueLabel = null; });
-      };
-
-      cv.addEventListener('pointerdown', (e) => {
+      cv.addEventListener('pointerdown', e => {
+        if (pointer !== null || e.button !== 0) return;
         e.preventDefault();
-        cv.setPointerCapture(e.pointerId);
-        drawing = true;
+        if (st.source !== 'draw') m0ResetPad();
+        st.inputVersion++;
+        st.source = 'draw';
+        st.trueLabel = null;
+        document.getElementById('m0-type-input').value = '';
+        document.getElementById('m0-type-note').textContent = 'Typing selects the matching set. Only the pixels reach the CNN.';
+        pointer = e.pointerId;
+        cv.setPointerCapture(pointer);
+        if (st.strokes.length >= 24) st.strokes.shift();
+        st.strokes.push(ctx.getImageData(0, 0, cv.width, cv.height));
+        undo.disabled = false;
         last = posOf(e);
-        stroke(last, { x: last.x + 0.1, y: last.y + 0.1 });
-        schedule();
+        stroke([last[0]+0.01, last[1]+0.01]);
+        document.getElementById('m0-quick').textContent = 'Lift to predict…';
+        document.getElementById('m0-pred-top').textContent = '…';
+        document.getElementById('m0-pred-sub').textContent = 'Drawing in progress';
+        document.getElementById('m0-probs').replaceChildren();
+        document.getElementById('m0-domain-note').classList.add('hidden');
+        document.getElementById('m0-margin').classList.add('hidden');
       });
-      cv.addEventListener('pointermove', (e) => {
-        if (!drawing) return;
-        const p = posOf(e);
-        stroke(last, p);
-        last = p;
-        schedule();
+      cv.addEventListener('pointermove', e => {
+        if (pointer !== e.pointerId) return;
+        const points = e.getCoalescedEvents?.();
+        for (const pt of points?.length ? points : [e]) stroke(posOf(pt));
       });
-      const stop = () => { if (drawing) { drawing = false; schedule(); } };
-      cv.addEventListener('pointerup', stop);
-      cv.addEventListener('pointercancel', stop);
-      cv.addEventListener('pointerleave', stop);
-
-      document.getElementById('m0-btn-clear').addEventListener('click', m0ClearDrawing);
-      document.getElementById('m0-btn-random').addEventListener('click', m0RandomTestSample);
+      const stop = e => {
+        if (pointer !== e.pointerId) return;
+        if (e.type === 'pointerup') stroke(posOf(e));
+        pointer = null;
+        // Render expensive tensor views once per completed stroke.
+        m0SetInputFromCanvas(cv, 'draw');
+      };
+      for (const event of ['pointerup','pointercancel','lostpointercapture']) cv.addEventListener(event, stop);
+      undo.addEventListener('click', () => {
+        if (!st.strokes.length) return;
+        pointer = null;
+        ctx.putImageData(st.strokes.pop(),0,0);
+        undo.disabled = !st.strokes.length;
+        m0SetInputFromCanvas(cv, 'draw');
+      });
+      document.getElementById('m0-btn-clear').addEventListener('click', () => { pointer = null; m0ClearDrawing(); });
+      document.getElementById('m0-btn-random').addEventListener('click', m0PrintedExample);
 
       // type any character
       const typeIn = document.getElementById('m0-type-input');
+      typeIn.addEventListener('focus', () => typeIn.select());
       const doType = () => {
         const v = typeIn.value.trim();
-        if (!v) return;
-        m0TypeCharacter(v[v.length - 1]);
+        if (!v) { m0ClearDrawing(); return; }
+        m0TypeCharacter(v);
       };
       typeIn.addEventListener('input', doType);
       typeIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doType(); } });
@@ -4813,6 +4962,7 @@ for each batch:<br/>
       });
 
       async function m0HandleFile(file) {
+        const version = ++st.inputVersion;
         const err = document.getElementById('m0-upload-error');
         err.classList.add('hidden');
         if (!file.type.startsWith('image/')) {
@@ -4841,15 +4991,19 @@ for each batch:<br/>
           }
           const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
           if (!w || !h) throw new Error('empty');
-          const hold = m0Scratch('upload', w, h);
+          if (version !== st.inputVersion) { src.close?.(); return; }
+          const scale = Math.min(1, 1024 / Math.max(w,h));
+          const hold = m0Scratch('upload', Math.max(1, Math.round(w*scale)), Math.max(1, Math.round(h*scale)));
           const hctx = hold.getContext('2d', { willReadFrequently: true });
-          hctx.clearRect(0, 0, w, h);
-          hctx.drawImage(src, 0, 0);
+          hctx.clearRect(0, 0, hold.width, hold.height);
+          hctx.drawImage(src, 0, 0, hold.width, hold.height);
           if (src.close) src.close();
-          LAB.m0.trueLabel = null;
+          typeIn.value = '';
+          document.getElementById('m0-type-note').textContent = 'Typing replaces your image.';
           m0SetInputFromCanvas(hold, 'upload');
           m0ShowOriginal(hold);
         } catch (ex) {
+          if (version !== st.inputVersion) return;
           err.textContent = 'That image could not be decoded by this browser.';
           err.classList.remove('hidden');
         }
@@ -4876,16 +5030,13 @@ for each batch:<br/>
       });
 
       // class set + training controls
-      document.querySelectorAll('.m0-set-btn').forEach((b) => {
+      document.querySelectorAll('.m0-set-btn').forEach(b => {
         b.addEventListener('click', () => {
-          if (LAB.m0.setKey === b.dataset.m0Set) return;
-          document.querySelectorAll('.m0-set-btn').forEach((o) => {
-            o.className = 'm0-set-btn py-1.5 px-2 rounded-lg text-[11px] font-medium bg-slate-900 text-slate-400 border border-slate-700 cursor-pointer';
-          });
-          b.className = 'm0-set-btn py-1.5 px-2 rounded-lg text-[11px] font-medium bg-cyan-500/20 text-cyan-100 border border-cyan-400/50 cursor-pointer';
-          m0StartTraining(b.dataset.m0Set, false);
+          st.drawSet = b.dataset.m0Set;
+          if (st.setKey !== b.dataset.m0Set) m0UseModel(b.dataset.m0Set);
         });
       });
+      document.getElementById('m0-restore').addEventListener('click', () => m0UseModel(st.setKey));
       document.getElementById('m0-btn-more').addEventListener('click', () => {
         if (LAB.m0.training || !LAB.m0.net) return;
         LAB.m0.targetEpochs = LAB.m0.epoch + 12;
@@ -4893,7 +5044,7 @@ for each batch:<br/>
         renderM0();
         m0Pump();
       });
-      document.getElementById('m0-btn-retrain').addEventListener('click', () => m0StartTraining(LAB.m0.setKey, false));
+      document.getElementById('m0-btn-retrain').addEventListener('click', () => m0StartTraining(LAB.m0.setKey));
 
       document.getElementById('m0-link-sandbox').addEventListener('click', (e) => { e.preventDefault(); switchModule(1); });
       document.querySelectorAll('.m0-goto').forEach((b) => {
@@ -6243,7 +6394,7 @@ for each batch:<br/>
       evaluateChallenges();
       requestAnimationFrame(animateLoop);
       switchModule(0);
-      m0StartTraining('digits', false);  // real training, sliced across frames
+      m0UseModel('auto');
     };
   </script>
 </body>
